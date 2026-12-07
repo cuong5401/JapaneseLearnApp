@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useEntries, useKanjiIndex } from '../../hooks/useData'
 import { useCards, useNow } from '../../hooks/useProgress'
 import { aiWords, isAiWordId } from '../../lib/aiWords'
+import { customVocab, isCustomWordId, useCustomWords } from '../../lib/customVocab'
+import { notebooks } from '../../lib/notebooks'
 import type { Frame } from '../../lib/detailStack'
 import { webWords } from '../../lib/webWords'
 import { progress } from '../../lib/progress'
@@ -97,6 +99,79 @@ export function KanjiBreakdown({ word, onPush }: { word: string; onPush: Push })
 }
 
 /**
+ * Từ trong kho "Từ của tôi" (u-…): nhãn "AI tạo · chưa kiểm tra", sửa nghĩa / Hán Việt, xóa (gỡ khỏi mọi sổ và lịch ôn).
+ * Chữ và cách đọc không sửa được (là khóa của thẻ ôn, sổ tay).
+ */
+function CustomWordTools({ id }: { id: string }) {
+  const word = useCustomWords()[id]
+  const [editing, setEditing] = useState(false)
+  const [confirm, setConfirm] = useState(false)
+  const [meaning, setMeaning] = useState(word?.meaning ?? '')
+  const [hanViet, setHanViet] = useState(word?.hanViet ?? '')
+  if (!word) return null
+  const save = (e: FormEvent) => {
+    e.preventDefault()
+    if (!meaning.trim()) return
+    customVocab.update(id, { meaning, hanViet })
+    setEditing(false)
+  }
+  const input = 'mt-1 h-11 w-full rounded-lg border-2 border-line bg-paper px-3 outline-none focus:border-ai pointer-coarse:text-base'
+  return (
+    <div className="mt-4 rounded-xl border border-kihada bg-kihada-soft/60 p-3 text-sm" data-custom-word>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-semibold">{t('wordDetail.aiTaoChuaKiemTra')}</span>
+        {word.topic && <span className="text-muted">{t('wordDetail.chuDeTu', { topic: word.topic })}</span>}
+        <span className="ml-auto flex gap-1">
+          <button type="button" onClick={() => setEditing((v) => !v)} className="min-h-11 rounded-lg px-3 font-medium hover:bg-surface">
+            {t('wordDetail.suaTu')}
+          </button>
+          {confirm ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  notebooks.removeEverywhere(id)
+                  progress.forget(id)
+                  customVocab.remove(id)
+                }}
+                className="min-h-11 rounded-lg bg-beni px-3 font-semibold text-on-ai"
+              >
+                {t('common.xoa')}
+              </button>
+              <button type="button" onClick={() => setConfirm(false)} className="min-h-11 rounded-lg px-3 hover:bg-surface">
+                {t('common.giuLai')}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => setConfirm(true)} className="min-h-11 rounded-lg px-3 font-medium text-beni hover:bg-surface">
+              {t('wordDetail.xoaTu')}
+            </button>
+          )}
+        </span>
+      </div>
+      {confirm && <p className="mt-1 text-beni">{t('wordDetail.xoaTuCanhBao')}</p>}
+      {editing && (
+        <form onSubmit={save} className="mt-2 grid gap-2 sm:grid-cols-2">
+          <label className="font-medium">
+            {t('topicNotebook.nghia')}
+            <input value={meaning} onChange={(e) => setMeaning(e.target.value)} className={input} />
+          </label>
+          <label className="font-medium">
+            {t('topicNotebook.hanViet')}
+            <input value={hanViet} onChange={(e) => setHanViet(e.target.value)} className={input} />
+          </label>
+          <div className="sm:col-span-2">
+            <button type="submit" disabled={!meaning.trim()} className="min-h-11 rounded-lg bg-ai px-4 font-semibold text-on-ai disabled:opacity-40">
+              {t('notebooks.luu')}
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
+
+/**
  * Nội dung chi tiết một từ, dùng trong panel/bottom sheet và trang /word/:id.
  * `inPanel`: hiện nút "Mở trang đầy đủ".
  */
@@ -131,6 +206,7 @@ export function WordDetail({ item, onPush, inPanel = false }: { item: VocabItem;
           </span>
         </div>
         <p className="mt-5 text-2xl font-semibold">{item.meaning}</p>
+        {isCustomWordId(item.id) && <CustomWordTools key={item.id} id={item.id} />}
         {!item.reading && <p className="mt-1 text-sm text-muted">{t('wordDetail.tuNayChuaCo')}</p>}
         {/* Câu ví dụ thật (Tatoeba) hoặc AI tạo, dưới nghĩa của từ. */}
         <WordExamples key={item.id} item={item} />

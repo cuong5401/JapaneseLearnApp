@@ -2,6 +2,7 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react'
 import { TERM_BY_ID, VOCAB_DECK_INFO, deckKeyForId, getTerms } from '../data'
 import { MANIFEST, dataStore, indexById, pathForId, request, type LoadStatus } from '../lib/dataStore'
 import { aiWordToVocab, aiWords, isAiWordId, useAiWords } from '../lib/aiWords'
+import { customToVocab, customVocab, isCustomWordId, useCustomWords } from '../lib/customVocab'
 import { charOfRef } from '../lib/chars'
 import { COUNTERS_PATH, counterIndex, isFullCounter, parseCounterRef } from '../lib/counters'
 import { useWebWords, webWords } from '../lib/webWords'
@@ -95,6 +96,8 @@ export function useEntries(ids: readonly string[]): EntriesResult {
   const version = useStoreVersion()
   // Từ AI gợi ý (aw-…) đổi khi người dùng lưu thêm từ.
   const savedAiWords = useAiWords()
+  // "Từ của tôi" (u-…) đổi khi người dùng lưu / sửa / xóa từ.
+  const customWords = useCustomWords()
   const sessionWebWords = useWebWords()
   const ready = files.status === 'ready'
   const dataKey = files.data
@@ -113,6 +116,11 @@ export function useEntries(ids: readonly string[]): EntriesResult {
       const aw = isAiWordId(id) ? (aiWords.get(id) ?? webWords.get(id)) : undefined
       if (aw) {
         map.set(id, { kind: 'word', item: aiWordToVocab(aw), deck: { kind: 'ai' } })
+        continue
+      }
+      if (isCustomWordId(id)) {
+        const cw = customVocab.get(id)
+        if (cw) map.set(id, { kind: 'word', item: customToVocab(cw), deck: { kind: 'custom' } })
         continue
       }
       const ch = charOfRef(id)
@@ -143,7 +151,7 @@ export function useEntries(ids: readonly string[]): EntriesResult {
     }
     return map
     // `dataKey` là mảng mới mỗi lần render; `version` đổi đúng khi dữ liệu trong kho đổi.
-  }, [ready, idsKey, paths, version, savedAiWords, sessionWebWords]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, idsKey, paths, version, savedAiWords, sessionWebWords, customWords]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return { status: files.status, error: files.error, retry: files.retry, entries }
 }

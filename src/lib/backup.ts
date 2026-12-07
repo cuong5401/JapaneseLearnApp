@@ -1,5 +1,6 @@
 import type { SrsCard } from '../types'
 import { sanitizeAiWords, type AiWordItem } from './aiWords'
+import { sanitizeCustomWords, type CustomWord } from './customVocab'
 import { sanitizeChecked, type CheckedMap } from './grammarChecked'
 import { isKanaStat, type KanaStat } from './kanaProgress'
 import { sanitizeState, type NotebookState } from './notebooks'
@@ -35,6 +36,8 @@ export interface Backup {
   grammarChecked?: CheckedMap
   /** Từ "Hỏi AI" gợi ý đã lưu (để mục sổ tay aw-… còn dữ liệu ở máy khác). Không bao giờ chứa API key. */
   aiWords?: Record<string, AiWordItem>
+  /** Kho "Từ của tôi" (u-…): từ tự thêm / AI tạo theo chủ đề, để sổ tay và thẻ ôn u-… còn dữ liệu ở máy khác. */
+  customWords?: Record<string, CustomWord>
   /** 'kangxi': id bộ thủ rd-NNN theo số Khang Hy. File cũ không có field này -> đổi id khi nhập. */
   radicalIds?: 'kangxi'
   /** Ngôn ngữ giao diện (vi / ja) */
@@ -49,7 +52,7 @@ export function createBackup(
   notebooks?: NotebookState,
   grammarChecked?: CheckedMap,
   aiWords?: Record<string, AiWordItem>,
-  extra: { reviewLog?: PackedLog; srsSettings?: SrsSettings; locale?: Locale } = {},
+  extra: { reviewLog?: PackedLog; srsSettings?: SrsSettings; locale?: Locale; customWords?: Record<string, CustomWord> } = {},
 ): Backup {
   return {
     app: 'kotonoha',
@@ -61,6 +64,7 @@ export function createBackup(
     notebooks,
     grammarChecked,
     aiWords,
+    customWords: extra.customWords,
     radicalIds: 'kangxi',
     reviewLog: extra.reviewLog,
     srsSettings: extra.srsSettings,
@@ -160,6 +164,7 @@ export function parseBackup(text: string): ParseResult {
       radicalIds: 'kangxi',
       grammarChecked: sanitizeChecked(b.grammarChecked) ?? undefined,
       aiWords: sanitizeAiWords(b.aiWords) ?? undefined,
+      customWords: sanitizeCustomWords(b.customWords) ?? undefined,
       locale: isLocale(b.locale) ? b.locale : undefined,
     },
   }

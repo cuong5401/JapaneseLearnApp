@@ -37,10 +37,11 @@ export const claude: AiProvider & { fetchImpl?: typeof fetch } = {
       const stream = client.messages.stream(
         {
           model: req.model,
-          max_tokens: 8000,
+          max_tokens: req.maxTokens ?? 8000,
           system: req.system,
           // Chat ngắn: effort thấp để trả lời nhanh, ít token (Haiku 5.5 mặc định là medium).
-          output_config: { effort: 'low' },
+          // Có schema: structured output, câu trả lời là đúng một JSON khớp schema (vẫn stream dần).
+          output_config: { effort: 'low', ...(req.json ? { format: { type: 'json_schema' as const, schema: req.json.schema } } : {}) },
           messages: req.messages.map((m) => ({
             role: m.role,
             content: m.image

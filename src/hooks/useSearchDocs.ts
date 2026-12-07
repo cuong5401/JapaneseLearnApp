@@ -4,6 +4,8 @@ import { PUBLIC_BUILD } from '../lib/edition'
 import { grammarDocs, kanjiDocs, vocabDocs, type SearchDoc } from '../lib/search'
 import { LEVELS, TERM_CATEGORIES, VOCAB_DECKS, type GrammarEntry, type KanjiEntry, type VocabItem } from '../types'
 import { useFiles } from './useData'
+import { customToVocab, useCustomWords } from '../lib/customVocab'
+import { t } from '../i18n'
 
 const VOCAB_PATHS = VOCAB_DECKS.map((k) => VOCAB_DECK_INFO[k].path)
 // Bản public không có file ngữ pháp: không tải, không tìm.
@@ -32,10 +34,16 @@ const termDocs: SearchDoc[] = TERM_CATEGORIES.flatMap((c) => vocabDocs(getTerms(
 export function useSearchDocs() {
   const files = useFiles(SEARCH_PATHS)
   const loaded = files.data.filter(Boolean).length
-  const docs = useMemo(
+  const base = useMemo(
     () => [...files.data.flatMap((d, i) => docsFor(d, SEARCH_PATHS[i])), ...termDocs],
     // files.data là mảng mới mỗi lần render; số file đã tải là đủ để biết khi nào dựng lại.
     [loaded], // eslint-disable-line react-hooks/exhaustive-deps
   )
+  // "Từ của tôi" (u-…): tìm được như từ thường, nhãn "Từ của tôi".
+  const custom = useCustomWords()
+  const docs = useMemo(() => {
+    const mine = Object.values(custom)
+    return mine.length ? [...base, ...vocabDocs(mine.map(customToVocab), t('index.tuCuaToi'))] : base
+  }, [base, custom])
   return { docs, files, loaded, total: SEARCH_PATHS.length }
 }

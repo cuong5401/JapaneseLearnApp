@@ -4,7 +4,8 @@ import { useSyncExternalStore } from 'react'
 export interface Toast {
   id: number
   text: string
-  action?: { label: string; run: () => void }
+  /** Nút hành động: `run` (hàm) hoặc `to` (đường dẫn trong app, mở bằng Link — chạy được cả khi trang tạo toast đã rời đi). */
+  action?: { label: string; run?: () => void; to?: string }
 }
 
 let current: Toast | null = null

@@ -1,6 +1,6 @@
 # Rà soát bản dịch giao diện 日本語
 
-Sinh tự động bằng `npm run i18n:review` từ `src/i18n/vi.ts` và `src/i18n/ja.ts` (1025 khóa).
+Sinh tự động bằng `npm run i18n:review` từ `src/i18n/vi.ts` và `src/i18n/ja.ts` (1088 khóa).
 Sửa bản dịch trong `src/i18n/ja.ts` rồi chạy lại lệnh này. `{ten}` là tham số; `{n, plural, …}` / `{unit, select, …}` là số nhiều / chọn nhánh; `<b>…</b>` là phần được định dạng riêng.
 Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, cách dùng trợ số từ, câu dịch ví dụ) không nằm ở đây: luôn là tiếng Việt.
 
@@ -617,6 +617,7 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 | `index.trungCaoCap` | Trung cao cấp | 中上級 |
 | `index.trungCap` | Trung cấp | 中級 |
 | `index.tuAiGoiY` | Từ AI gợi ý | AI が提案した語 |
+| `index.tuCuaToi` | Từ của tôi | マイ単語 |
 | `index.tuGhep` | Từ ghép | 熟語 |
 | `index.tuHanGhepHai` | Từ Hán ghép hai chữ | 漢字二字の熟語 |
 | `index.tuLay` | Từ láy | 擬音語・擬態語 |
@@ -981,6 +982,7 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 | `notebookPage.quizSoTay` | Quiz sổ tay | ノートのクイズ |
 | `notebookPage.soChuaCoMuc` | Sổ chưa có mục nào | ノートにまだ項目がありません |
 | `notebookPage.themCaSoVao` | Thêm cả sổ vào lịch ôn | ノート全体を復習に追加 |
+| `notebookPage.themTuBangAi` | Thêm từ bằng AI | AIで単語を追加 |
 | `notebookPage.timTrongSo` | Tìm trong sổ | ノート内を検索 |
 | `notebookPage.timTrongSoChu` | Tìm trong sổ: chữ, cách đọc, nghĩa | ノート内を検索：字・読み・意味 |
 | `notebookPage.tuNayNghiaLa` | Từ này nghĩa là gì? | この語の意味は？ |
@@ -1005,6 +1007,7 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 | `notebooks.suaSo` | Sửa sổ {name} | ノート {name} を編集 |
 | `notebooks.taoSo` | Tạo sổ | 作成 |
 | `notebooks.taoSoTay` | + Tạo sổ tay | + ノートを作成 |
+| `notebooks.taoTheoChuDeAi` | Tạo theo chủ đề (AI) | テーマから作成（AI） |
 | `notebooks.tenSoTay` | Tên sổ tay | ノートの名前 |
 | `notebooks.timHoaTuDang` | Tím hoa tử đằng | 藤 |
 | `notebooks.tuKho` | Từ khó | 難しい語 |
@@ -1402,6 +1405,65 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 |---|---|---|
 | `tatoeba.hetThoiGianCho` | Hết thời gian chờ Tatoeba | Tatoeba の応答がタイムアウトしました |
 
+## topicNotebook
+
+| Khóa | Tiếng Việt | 日本語 |
+|---|---|---|
+| `topicNotebook.boChonTatCa` | Bỏ chọn tất cả | すべて解除 |
+| `topicNotebook.cachDoc` | Cách đọc | 読み方 |
+| `topicNotebook.cachDocPhaiLaKana` | Cách đọc chỉ gồm hiragana / katakana. | 読みはひらがな・カタカナだけで入力してください。 |
+| `topicNotebook.canKeyDeGoiY` | Cần API key để AI gợi ý từ theo chủ đề. | テーマに合う単語を AI が提案するには API キーが必要です。 |
+| `topicNotebook.chonSo` | Chọn sổ | 単語帳を選択 |
+| `topicNotebook.chonTatCa` | Chọn tất cả | すべて選択 |
+| `topicNotebook.chonTu` | Chọn {word} | {word} を選択 |
+| `topicNotebook.chuDe` | Chủ đề | テーマ |
+| `topicNotebook.coTrongKotonoha` | Có trong Kotonoha ({n}) | Kotonoha にある語（{n}） |
+| `topicNotebook.coTrongKotonohaNhan` | Có trong Kotonoha · {label} | Kotonoha にあり · {label} |
+| `topicNotebook.cumTu` | Cụm từ | 表現 |
+| `topicNotebook.daBoMucLoi` | Đã bỏ {n} mục AI trả về sai (cách đọc không phải kana, thiếu nghĩa). | AI の回答のうち {n} 件は不正なため除外しました（読みがかなでない、意味がない）。 |
+| `topicNotebook.daChon` | Đã chọn {n}/{total} | {n}/{total} 語を選択 |
+| `topicNotebook.daCoTrongSo` | Đã có trong sổ | 単語帳に登録済み |
+| `topicNotebook.daThemVaoSo` | Đã thêm {n} từ vào sổ "{name}" | 「{name}」に {n} 語を追加しました |
+| `topicNotebook.dangDoiChieu` | Đang đối chiếu… | 照合中… |
+| `topicNotebook.dangTim` | AI đang gợi ý… đã nhận {n} từ | AI が提案中…{n} 語を受信 |
+| `topicNotebook.danhSachTu` | Danh sách từ AI gợi ý | AI が提案した単語 |
+| `topicNotebook.danhTu` | Danh từ | 名詞 |
+| `topicNotebook.dongTu` | Động từ | 動詞 |
+| `topicNotebook.dung` | Dừng | 停止 |
+| `topicNotebook.giuPhanDaNhan` | Đã giữ {n} từ nhận được trước đó. | 受信済みの {n} 語は残してあります。 |
+| `topicNotebook.goiYChuDe` | Gợi ý chủ đề | テーマの例 |
+| `topicNotebook.hanViet` | Hán Việt | 漢越音 |
+| `topicNotebook.hocNgay` | Học ngay | 今すぐ学習 |
+| `topicNotebook.honHop` | Hỗn hợp | 混合 |
+| `topicNotebook.kemCauViDu` | Kèm câu ví dụ | 例文をつける |
+| `topicNotebook.loaiTu` | Loại từ | 品詞 |
+| `topicNotebook.locTu` | Lọc từ | 絞り込み |
+| `topicNotebook.luuTu` | Lưu {n} từ | {n} 語を保存 |
+| `topicNotebook.luuVao` | Lưu vào | 保存先 |
+| `topicNotebook.mauBenhVien` | Bệnh viện | 病院 |
+| `topicNotebook.mauHop` | Họp ở công ty | 社内の会議 |
+| `topicNotebook.mauLinhKien` | Linh kiện điện tử | 電子部品 |
+| `topicNotebook.mauNhaHang` | Nhà hàng, gọi món | レストラン・注文 |
+| `topicNotebook.mauPhongVan` | Phỏng vấn xin việc | 就職の面接 |
+| `topicNotebook.mauThoiTiet` | Thời tiết | 天気 |
+| `topicNotebook.nghia` | Nghĩa | 意味 |
+| `topicNotebook.soCoSan` | Sổ có sẵn | 既存の単語帳 |
+| `topicNotebook.soMoi` | Sổ mới | 新しい単語帳 |
+| `topicNotebook.soTu` | Số từ | 語数 |
+| `topicNotebook.suaTu` | Sửa {word} | {word} を編集 |
+| `topicNotebook.taoTheoChuDe` | Tạo sổ tay theo chủ đề | テーマから単語帳を作成 |
+| `topicNotebook.themTuBangAi` | Thêm từ bằng AI | AIで単語を追加 |
+| `topicNotebook.timThem` | Tìm thêm | さらに探す |
+| `topicNotebook.timTu` | Tìm từ | 単語を探す |
+| `topicNotebook.tinhTu` | Tính từ | 形容詞 |
+| `topicNotebook.trinhDo` | Trình độ | レベル |
+| `topicNotebook.tuMoi` | Từ mới ({n}) | 新しい語（{n}） |
+| `topicNotebook.tuMoiAi` | Từ mới (AI) | 新しい語（AI） |
+| `topicNotebook.tuMoiVaoKho` | Từ mới (AI) được lưu vào "Từ của tôi": sửa, xóa được sau; học được bằng flashcard, quiz, ôn tập như từ thường. | 新しい語（AI）は「マイ単語」に保存されます。あとから編集・削除でき、フラッシュカード・クイズ・復習で普通の語と同じように学習できます。 |
+| `topicNotebook.viDuChuDe` | Ví dụ: Nhà hàng, gọi món | 例：レストランで注文 |
+| `topicNotebook.xoaDong` | Xóa {word} khỏi danh sách | {word} をリストから削除 |
+| `topicNotebook.xong` | Xong | 完了 |
+
 ## types
 
 | Khóa | Tiếng Việt | 日本語 |
@@ -1411,6 +1473,7 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 | `types.coLoiKhiGoi` | Có lỗi khi gọi AI, thử lại sau. | AI の呼び出しでエラーが発生しました。しばらくしてから再試行してください。 |
 | `types.daDung` | Đã dừng. | 停止しました。 |
 | `types.daHetLuotMien` | Đã hết lượt miễn phí, thử lại sau ít phút. | 無料枠を使い切りました。数分後に再試行してください。 |
+| `types.duLieuLoi` | AI trả về dữ liệu lỗi (đã thử lại 1 lần). Bấm lại để thử tiếp. | AI の回答データが不正でした（1 回再試行済み）。もう一度お試しください。 |
 | `types.khongKetNoiDuoc` | Không kết nối được, kiểm tra mạng rồi thử lại. | 接続できません。ネットワークを確認して再試行してください。 |
 | `types.mayChuAiDang` | Máy chủ AI đang quá tải, thử lại sau. | AI サーバーが混み合っています。後で再試行してください。 |
 | `types.yeuCauKhongHop` | Yêu cầu không hợp lệ (có thể tên model sai hoặc model không hỗ trợ ảnh). Kiểm tra model trong Cài đặt. | リクエストが正しくありません（モデル名の誤り、またはモデルが画像に非対応の可能性があります）。設定でモデルを確認してください。 |
@@ -1498,16 +1561,21 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 
 | Khóa | Tiếng Việt | 日本語 |
 |---|---|---|
+| `wordDetail.aiTaoChuaKiemTra` | AI tạo · chưa kiểm tra | AI 作成・未確認 |
 | `wordDetail.chu` | Chữ {kanji}, {hanViet} | 字 {kanji}、{hanViet} |
+| `wordDetail.chuDeTu` | Chủ đề: {topic} | テーマ：{topic} |
 | `wordDetail.chuHanTrongTu` | Chữ Hán trong từ | 語に含まれる漢字 |
 | `wordDetail.daHocBoDanh` | Đã học, bỏ đánh dấu | 学習済み（解除する） |
 | `wordDetail.dangChoOTrang` | Đang chờ ở trang Ôn tập | 復習ページで待機中 |
 | `wordDetail.denHanOn` | Đến hạn ôn | 復習時期です |
 | `wordDetail.moTrangDayDu` | Mở trang đầy đủ | 詳細ページを開く |
 | `wordDetail.onLaiSau` | Ôn lại sau {formatDelay} | {formatDelay}後に復習 |
+| `wordDetail.suaTu` | Sửa | 編集 |
 | `wordDetail.tuChinh` | Từ chính | 元の語 |
 | `wordDetail.tuLienQuan` | Từ liên quan | 関連語 |
 | `wordDetail.tuNayChuaCo` | Từ này chưa có cách đọc trong dữ liệu; nút nghe đọc theo chữ viết. | この語はデータに読み方がないため、音声は表記どおりに読み上げます。 |
+| `wordDetail.xoaTu` | Xóa từ | 語を削除 |
+| `wordDetail.xoaTuCanhBao` | Xóa khỏi "Từ của tôi", mọi sổ tay và lịch ôn. | 「マイ単語」、すべての単語帳と復習から削除します。 |
 
 ## wordExamples
 

@@ -66,8 +66,14 @@ describe('Gemini (fetch giả)', () => {
     const b = geminiBody({ model: 'gemini-3.8-flash', system: 's', messages: [{ role: 'user', text: 'a', image: { mime: 'image/png', data: 'AAA' } }, { role: 'assistant', text: 'b' }] })
     expect(b.contents[1].role).toBe('model')
     expect(b.contents[0].parts[0]).toEqual({ inline_data: { mime_type: 'image/png', data: 'AAA' } })
-    expect(b.generationConfig?.thinkingConfig.thinkingLevel).toBe('low')
+    expect(b.generationConfig?.thinkingConfig?.thinkingLevel).toBe('low')
     expect('generationConfig' in geminiBody({ model: 'gemini-2.5-flash', system: 's', messages: [] })).toBe(false)
+  })
+
+  it('body: structured output = responseMimeType + responseJsonSchema', () => {
+    const schema = { type: 'object', properties: {}, required: [], additionalProperties: false }
+    const b = geminiBody({ model: 'gemini-3.8-flash', system: 's', messages: [], json: { schema }, maxTokens: 9000 })
+    expect(b.generationConfig).toEqual({ thinkingConfig: { thinkingLevel: 'low' }, responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: 9000 })
   })
 
   it('401 / 403 / key sai (400) → auth; 429 → quota; mất mạng → network', async () => {
@@ -121,6 +127,17 @@ describe('Claude (SDK với fetch giả)', () => {
     expect(calls[0].headers.get('authorization')).toBe(`Bearer ${KEY}`)
     expect(calls[0].body).toMatchObject({ model: 'claude-haiku-5-5', stream: true, output_config: { effort: 'low' }, system: 'sys' })
     expect(calls[0].body).not.toHaveProperty('temperature')
+  })
+
+  it('structured output: output_config.format json_schema, max_tokens theo yêu cầu', async () => {
+    const calls: Record<string, unknown>[] = []
+    claude.fetchImpl = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+      calls.push(JSON.parse(String(init?.body)))
+      return ok()
+    }) as typeof fetch
+    const schema = { type: 'object', properties: { a: { type: 'string' } }, required: ['a'], additionalProperties: false }
+    await collect(claude, { ...req({ model: 'claude-haiku-5-5' }), json: { schema }, maxTokens: 12000 })
+    expect(calls[0]).toMatchObject({ max_tokens: 12000, output_config: { effort: 'low', format: { type: 'json_schema', schema } } })
   })
 
   it('401 → auth; 429 → quota (không thử lại quá 1 lần)', async () => {

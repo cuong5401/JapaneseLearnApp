@@ -60,7 +60,7 @@ export interface KanaChar {
 
 /** Một bộ học: bộ từ trong public/data hoặc nhóm thuật ngữ có sẵn. */
 /** `ai`: từ do "Hỏi AI" gợi ý, lưu riêng (lib/aiWords) khi người dùng bấm lưu vào sổ tay. */
-export type Deck = { kind: 'vocab'; key: VocabDeckKey } | { kind: 'terms'; category: TermCategory } | { kind: 'ai' }
+export type Deck = { kind: 'vocab'; key: VocabDeckKey } | { kind: 'terms'; category: TermCategory } | { kind: 'ai' } | { kind: 'custom' }
 
 /** Một mục bất kỳ tra được theo ID (dùng cho Ôn tập, tìm kiếm). */
 /** Bộ thủ kèm id `rd-001` (radicals.json không có id). */

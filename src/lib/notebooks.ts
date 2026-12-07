@@ -164,6 +164,27 @@ export function addItem(s: NotebookState, bookId: string, ref: string, now: numb
   }
 }
 
+/** Thêm nhiều mục một lần (bỏ mục đã có); trả state mới và số mục thêm được. */
+export function addItems(s: NotebookState, bookId: string, refs: readonly string[], now: number): { state: NotebookState; added: number } {
+  if (!s.books.some((b) => b.id === bookId)) return { state: s, added: 0 }
+  const have = new Set((s.items[bookId] ?? []).map((it) => it.ref))
+  const fresh = [...new Set(refs)].filter((r) => !have.has(r))
+  if (!fresh.length) return { state: { ...s, lastUsed: bookId }, added: 0 }
+  return {
+    state: {
+      books: touch(s, bookId, now),
+      items: { ...s.items, [bookId]: [...(s.items[bookId] ?? []), ...fresh.map((ref) => ({ ref, addedAt: now }))] },
+      lastUsed: bookId,
+    },
+    added: fresh.length,
+  }
+}
+
+/** Gỡ một mục khỏi mọi sổ (vd. xóa từ trong "Từ của tôi"). */
+export function removeEverywhere(s: NotebookState, ref: string, now: number): NotebookState {
+  return s.books.reduce((acc, b) => removeItem(acc, b.id, ref, now), s)
+}
+
 export function removeItem(s: NotebookState, bookId: string, ref: string, now: number): NotebookState {
   if (!hasItem(s, bookId, ref)) return s
   return { ...s, books: touch(s, bookId, now), items: { ...s.items, [bookId]: s.items[bookId].filter((it) => it.ref !== ref) } }
@@ -296,6 +317,13 @@ export const notebooks = {
   move: (id: string, delta: -1 | 1) => commit(moveBook(cur(), id, delta)),
   add: (bookId: string, ref: string) => commit(addItem(cur(), bookId, ref, Date.now())),
   removeItem: (bookId: string, ref: string) => commit(removeItem(cur(), bookId, ref, Date.now())),
+  /** Thêm nhiều mục vào một sổ; trả số mục mới. */
+  addMany(bookId: string, refs: readonly string[]): number {
+    const r = addItems(cur(), bookId, refs, Date.now())
+    commit(r.state)
+    return r.added
+  },
+  removeEverywhere: (ref: string) => commit(removeEverywhere(cur(), ref, Date.now())),
   toggle: (bookId: string, ref: string) => commit(toggleItem(cur(), bookId, ref, Date.now())),
   /** Lưu nhanh vào sổ dùng gần nhất; trả về sổ đã lưu. */
   quickSave(ref: string): Notebook {

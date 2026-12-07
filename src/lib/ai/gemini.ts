@@ -13,15 +13,20 @@ interface Part {
   inline_data?: { mime_type: string; data: string }
 }
 
-export function geminiBody(req: Pick<AiRequest, 'model' | 'system' | 'messages'>) {
+export function geminiBody(req: Pick<AiRequest, 'model' | 'system' | 'messages' | 'json' | 'maxTokens'>) {
+  // Gemini 3.x / 4: mức suy nghĩ "low" cho chat nhanh. Model 2.x không nhận thinkingLevel.
+  const thinking = /^gemini-[34]/.test(req.model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {}
+  // Structured output: JSON theo schema (responseJsonSchema nhận JSON Schema chuẩn).
+  const json = req.json ? { responseMimeType: 'application/json', responseJsonSchema: req.json.schema } : {}
+  const limit = req.maxTokens ? { maxOutputTokens: req.maxTokens } : {}
+  const generationConfig = { ...thinking, ...json, ...limit }
   return {
     systemInstruction: { parts: [{ text: req.system }] },
     contents: req.messages.map((m) => ({
       role: m.role === 'assistant' ? 'model' : 'user',
       parts: [...(m.image ? [{ inline_data: { mime_type: m.image.mime, data: m.image.data } }] : []), { text: m.text }] satisfies Part[],
     })),
-    // Gemini 3.x / 4: mức suy nghĩ "low" cho chat nhanh. Model 2.x không nhận thinkingLevel.
-    ...(/^gemini-[34]/.test(req.model) ? { generationConfig: { thinkingConfig: { thinkingLevel: 'low' } } } : {}),
+    ...(Object.keys(generationConfig).length ? { generationConfig } : {}),
   }
 }
 

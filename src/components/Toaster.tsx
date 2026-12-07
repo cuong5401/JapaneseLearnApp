@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { Link } from 'react-router-dom'
 import { dismissToast, useToast } from '../lib/toast'
 
 /** Hiện toast hiện tại; đặt cùng vùng với thông báo cập nhật (trên thanh điều hướng điện thoại). */
@@ -22,11 +23,21 @@ export function Toaster() {
             data-toast
           >
             <span className="py-1.5">{toast.text}</span>
-            {toast.action && (
+            {toast.action?.to && (
+              <Link
+                to={toast.action.to}
+                onClick={dismissToast}
+                data-toast-action
+                className="inline-flex min-h-11 items-center rounded-lg px-3 font-semibold whitespace-nowrap text-kihada hover:bg-paper/10"
+              >
+                {toast.action.label}
+              </Link>
+            )}
+            {toast.action && !toast.action.to && (
               <button
                 type="button"
                 onClick={() => {
-                  toast.action!.run()
+                  toast.action!.run?.()
                   dismissToast()
                 }}
                 className="min-h-11 rounded-lg px-3 font-semibold text-kihada hover:bg-paper/10"

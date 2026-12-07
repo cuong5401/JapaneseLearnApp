@@ -21,6 +21,13 @@ export interface AiRequest {
   system: string
   messages: AiMessage[]
   signal?: AbortSignal
+  /**
+   * Bắt AI trả đúng JSON theo schema (structured output của nhà cung cấp): Claude `output_config.format`,
+   * Gemini `responseJsonSchema`. Schema: mọi object có `additionalProperties: false` và liệt kê đủ `required`.
+   */
+  json?: { schema: Record<string, unknown> }
+  /** Số token trả lời tối đa (mặc định 8000) */
+  maxTokens?: number
 }
 
 export interface AiProvider {
@@ -29,7 +36,7 @@ export interface AiProvider {
   stream(req: AiRequest): AsyncIterable<string>
 }
 
-export type AiErrorKind = 'auth' | 'quota' | 'network' | 'busy' | 'bad_request' | 'refusal' | 'aborted' | 'unknown'
+export type AiErrorKind = 'auth' | 'quota' | 'network' | 'busy' | 'bad_request' | 'refusal' | 'aborted' | 'bad_json' | 'unknown'
 
 export class AiError extends Error {
   kind: AiErrorKind
@@ -69,6 +76,8 @@ export function aiErrorText(e: unknown): string {
       return t('types.aiTuChoiTra')
     case 'aborted':
       return t('types.daDung')
+    case 'bad_json':
+      return t('types.duLieuLoi')
     default:
       return t('types.coLoiKhiGoi')
   }

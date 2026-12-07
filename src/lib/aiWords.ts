@@ -16,7 +16,7 @@ export interface AiWordItem {
 }
 
 /** FNV-1a 32 bit: id ổn định theo chữ + cách đọc (lưu lại cùng một từ không tạo bản sao). */
-function hash8(s: string): string {
+export function hash8(s: string): string {
   let h = 0x811c9dc5
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i)

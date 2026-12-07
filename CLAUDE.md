@@ -184,7 +184,7 @@
 - **API key AI** chỉ nằm trong localStorage của từng máy (`jla:ai-key:<provider>`); không có trong code, repo, log,
   file xuất tiến độ. Provider `mock` chỉ có ở bản dev (dùng cho test).
 - **Dữ liệu người dùng** (localStorage, `jla:v1:*`): `cards` (SRS FSRS), `review-log`, `srs-settings`, `lesson-size`,
-  `kana`, `notebooks`, `grammar-checked`, `ai-words` → **có** trong Xuất/Nhập tiến độ (`src/lib/backup.ts`, version 2;
+  `kana`, `notebooks`, `grammar-checked`, `ai-words`, `custom-words` ("Từ của tôi") → **có** trong Xuất/Nhập tiến độ (`src/lib/backup.ts`, version 2;
   file version 1 = SM-2 tự đổi sang FSRS khi nhập).
   `locale` (ngôn ngữ giao diện) cũng có trong file xuất.
   `ai-chats` (tối đa 10 cuộc, cuộc ghim không bị xóa), `ai-settings` (kể cả `explainLang`), `ai-dock`, `jla:theme` hiện **chưa** có
@@ -220,6 +220,40 @@
   (`globIgnores`), cache CacheFirst khi dùng (`kotonoha-lazy-assets`) → lần sau xuất được offline. Nét chữ có cache riêng
   `kotonoha-strokes` (2.500 mục) để in nhiều bài không đẩy dữ liệu từ vựng ra khỏi cache chung.
 - Test e2e `tests/writing.spec.ts`: `WRITING_SHOT=<png>` render trang 1 PDF bằng pdf.js, `WRITING_OUT=<dir>` lưu PDF/DOCX.
+
+## Kho "Từ của tôi" và tạo sổ tay theo chủ đề bằng AI
+
+- **Kho "Từ của tôi"** (custom vocab, `src/lib/customVocab.ts`, `jla:v1:custom-words`): từ không có trong dữ liệu Kotonoha mà người
+  dùng lưu (hiện là từ AI gợi ý theo chủ đề). Id **`u-<8 hex>`** = FNV-1a (`hash8` trong `aiWords.ts`) của `chữ|cách đọc` → là khóa
+  SRS / sổ tay / URL như id dữ liệu, **không đổi cách sinh**; vì vậy chữ và cách đọc không sửa được sau khi lưu (chỉ sửa nghĩa,
+  Hán Việt). Lưu lại cùng từ không ghi đè bản đã sửa. Mục `{ word, reading, meaning, hanViet, pos?, level?, example?, src: 'ai',
+  topic?, addedAt, updatedAt }`. `useEntries` trả `kind: 'word'`, `deck: { kind: 'custom' }` (nhãn "Từ của tôi") → học được bằng
+  flashcard, quiz, ôn tập FSRS như từ thường; tìm kiếm toàn app (`useSearchDocs`) thấy được. Chi tiết từ: khối `CustomWordTools`
+  (nhãn "AI tạo · chưa kiểm tra", Sửa, Xóa từ = gỡ khỏi mọi sổ + bỏ thẻ ôn + xóa khỏi kho). Có trong Xuất / Nhập
+  (`backup.customWords`, gộp giữ bản `updatedAt` mới hơn). Khác kho `aw-…` (`aiWords`, từ khung Hỏi AI gợi ý): hai kho độc lập.
+- **Trang `/notebooks/ai-topic`** (`src/pages/TopicNotebook.tsx`): vào từ nút "Tạo theo chủ đề (AI)" ở Sổ tay và "Thêm từ bằng AI"
+  trong một sổ (`?so=<id>`: lưu thẳng vào sổ đó, nút quay lại về sổ). Chưa có key → hướng dẫn + "Mở Cài đặt". Chủ đề + gợi ý mẫu,
+  trình độ (N5–N1 / Hỗn hợp, mặc định theo Cài đặt AI), số từ 20/30/50, loại từ, kèm câu ví dụ. Danh sách hiện dần, nút Dừng,
+  "Tìm thêm" (gửi kèm từ đã có), chọn / bỏ / xóa / sửa (cách đọc, nghĩa, Hán Việt; chỉ từ mới), lọc có trong Kotonoha / từ mới,
+  "Đã chọn x/y", lưu vào sổ mới (tên = chủ đề, màu) hoặc sổ có sẵn, toast + "Học ngay" (`/notebooks/<id>?bai=1&mode=flashcards`;
+  toast nhận `action.to` = Link). Nháp (`opts, rows, target`) ở sessionStorage `jla:ai-topic:<sổ|new>`, xóa khi lưu.
+- **AI** (`src/lib/ai/topic.ts`): structured output — `AiRequest.json.schema` (Claude `output_config.format: { type: 'json_schema' }`,
+  Gemini `responseMimeType` + `responseJsonSchema`), schema `TOPIC_SCHEMA` (`src/lib/topicWords.ts`: mọi trường `required`,
+  `additionalProperties: false`, không có thì chuỗi rỗng). Prompt theo ngôn ngữ giải thích AI (`aiContent().topic`, nghĩa luôn tiếng
+  Việt). Đọc dần bằng `createItemReader` (object đóng ngoặc nào trả ngay). JSON hỏng / bị cắt mà chưa đủ số từ → thử lại 1 lần (gửi
+  kèm từ đã nhận), vẫn lỗi → `AiError('bad_json')`, giữ phần đã nhận. Mock (dev): `[kotonoha-topic]`, `#badjson`.
+- **Quy tắc đối chiếu từ AI với dữ liệu** (`checkWord`, `mergeWords`, `matchWord`, test `topicWords.test.ts`):
+  - kiểm tra: có chữ và nghĩa; cách đọc bỏ khoảng trắng, **chỉ hiragana / katakana** (romaji, chữ Hán → loại); từ toàn kana thiếu
+    cách đọc thì lấy chính nó;
+  - trùng = cùng chữ + cùng cách đọc (katakana = hiragana) → bỏ (trong một lượt, giữa các lượt "Tìm thêm", khi sửa cách đọc);
+  - **có trong Kotonoha** = cùng chữ (hoặc `alt`) **và** cùng cách đọc (`reading` / `readingAlt`, cách đọc gộp "げつ。すい。きん",
+    "／" được tách); mục dữ liệu thiếu cách đọc thì chỉ so chữ; cùng chữ khác cách đọc không tính. Thứ tự ưu tiên: N5 → N1 → Từ ghép
+    → Từ láy → Phó từ → thuật ngữ. Có thì dùng **id, nghĩa, Hán Việt của dữ liệu**, nhãn "Có trong Kotonoha · N3";
+  - không có: đã có trong "Từ của tôi" → dùng mục đó; còn lại là "Từ mới (AI)", lưu vào kho với id `u-…`;
+  - id đã có trong sổ đích → "Đã có trong sổ", không chọn được.
+- Test: `customVocab.test.ts` (id, lưu, gộp, xuất/nhập, sổ tay nhiều mục, SRS với `u-…`), `ai/topic.test.ts` (mock: parse, trùng,
+  romaji, Tìm thêm, JSON lỗi), `tests/topic-notebook.spec.ts` (390 / 1280px: chủ đề "Nhà hàng" → bỏ chọn 3 → lưu sổ mới → Học ngay;
+  "Đã có trong sổ", Tìm thêm, nháp sau F5, tìm kiếm; chưa có key; JSON lỗi).
 
 ## Ôn tập: FSRS (ts-fsrs 5.x)
 
@@ -380,7 +414,7 @@
   fallback AI tạo câu khi có key.
 - Luyện kana: bảng chữ, flashcard (dùng chung `FlashcardSession` với `grader` ghi mức thuộc kana), gõ romaji,
   trắc nghiệm, nghe.
-- Sổ tay (nhiều sổ, màu; nhấn giữ nút đánh dấu để lưu nhanh). Tìm kiếm toàn cục (phím `/`), vẽ tay tìm kanji.
+- Sổ tay (nhiều sổ, màu; nhấn giữ nút đánh dấu để lưu nhanh; tạo sổ theo chủ đề bằng AI, kho "Từ của tôi"). Tìm kiếm toàn cục (phím `/`), vẽ tay tìm kanji.
 - "Hỏi AI": trang `/ai` + khung chat nổi ở mọi trang (`AiDock`, tab lề phải kéo được, Back/Esc thu gọn, chip
   "Hỏi về …" theo mục đang xem). **Chế độ cố định theo cuộc trò chuyện** (`Conversation.mode`), hiện thành nhãn nhỏ cạnh tên
   cuộc (`ConversationTitle`, `ModeBadge`) và trong lịch sử; không còn hàng chip chế độ. Cuộc mới (nút "+" ở header khung nổi,

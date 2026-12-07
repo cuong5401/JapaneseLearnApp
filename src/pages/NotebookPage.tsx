@@ -263,7 +263,18 @@ export function NotebookPage() {
         <BookColor color={book.color} className="size-5" />
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{lessonIndex === null ? book.name : t('common.bai', { v: lessonIndex + 1 })}</h1>
         <span className="text-sm text-muted">{lessonIndex === null ? t('notebookPage.muc2', { length: refs.length }) : book.name}</span>
-        {lessonIndex === null && refs.length > 0 && <WritingSheetLink to={`/writing?src=notebook&id=${encodeURIComponent(book.id)}`} className="sm:ml-auto" />}
+        {lessonIndex === null && (
+          <span className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <Link
+              to={`/notebooks/ai-topic?so=${encodeURIComponent(book.id)}`}
+              data-topic-link
+              className="inline-flex min-h-11 items-center rounded-lg border border-ai px-3 text-sm font-semibold text-ai hover:bg-ai-soft"
+            >
+              {t('notebookPage.themTuBangAi')}
+            </Link>
+            {refs.length > 0 && <WritingSheetLink to={`/writing?src=notebook&id=${encodeURIComponent(book.id)}`} />}
+          </span>
+        )}
       </div>
     </div>
   )

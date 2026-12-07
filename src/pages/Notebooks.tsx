@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { PageHeader } from '../components/PageHeader'
-import { Button, CardLink } from '../components/Pressable'
+import { Button, ButtonLink, CardLink } from '../components/Pressable'
 import { Stagger, StaggerItem } from '../components/Stagger'
 import { BookColor } from '../components/notebook/BookColor'
 import { ColorPicker } from '../components/notebook/SaveSheet'
@@ -100,9 +100,17 @@ export function Notebooks() {
   return (
     <div className="mx-auto max-w-[880px]">
       <PageHeader title={t('common.soTay')}>
-        {!creating && (
-          <Button onClick={() => setCreating(true)} className="min-h-11 rounded-lg bg-ai px-4 font-semibold text-on-ai hover:opacity-90">{t('notebooks.taoSoTay')}</Button>
-        )}
+        <span className="flex flex-wrap gap-2">
+          <ButtonLink to="/notebooks/ai-topic" data-topic-link className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-ai px-4 font-semibold text-ai hover:bg-ai-soft">
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" />
+            </svg>
+            {t('notebooks.taoTheoChuDeAi')}
+          </ButtonLink>
+          {!creating && (
+            <Button onClick={() => setCreating(true)} className="min-h-11 rounded-lg bg-ai px-4 font-semibold text-on-ai hover:opacity-90">{t('notebooks.taoSoTay')}</Button>
+          )}
+        </span>
       </PageHeader>
       <p className="-mt-3 mb-6 text-sm text-muted">{t('notebooks.bamBieuTuongDanh')}</p>
 

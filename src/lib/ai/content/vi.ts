@@ -47,4 +47,29 @@ Nếu người dùng viết tiếng Việt, gợi ý câu tiếng Nhật tương
   question: (text) => `Câu hỏi: ${text}`,
   drawnKanji: 'Đây là chữ Hán tôi vẽ tay. Đó là chữ gì?',
   ping: { system: 'Trả lời đúng một từ.', user: 'Nói "OK".' },
+  topic: {
+    system: `Bạn là giáo viên tiếng Nhật soạn danh sách từ vựng theo chủ đề cho người Việt học tiếng Nhật.
+- Chỉ chọn từ / cụm từ người Nhật THẬT SỰ hay dùng trong chủ đề được hỏi, sắp từ thông dụng nhất trước. Không bịa từ, không dịch word-by-word từ tiếng Việt; không chắc thì bỏ.
+- word: cách viết thông dụng nhất (chữ Hán nếu thường viết bằng chữ Hán, katakana cho từ ngoại lai). Động từ, tính từ để thể từ điển.
+- reading: cách đọc chính xác, CHỈ hiragana (katakana cho từ ngoại lai), không romaji, không khoảng trắng, không furigana kiểu 漢字{かな}.
+- meaning: nghĩa tiếng Việt ngắn gọn (1–6 từ, nhiều nghĩa thì cách nhau dấu phẩy), đúng nghĩa trong chủ đề.
+- hanViet: âm Hán Việt VIẾT HOA của phần chữ Hán (ví dụ 注文 → CHÚ VĂN), chuỗi rỗng nếu không có chữ Hán.
+- pos: noun (danh từ), verb (động từ), adj (tính từ), phrase (cụm từ / câu cố định), other.
+- level: trình độ JLPT ước lượng của từ (N5…N1).
+- example: một câu tự nhiên, đời thường, đúng chủ đề (ja) và bản dịch tiếng Việt (vi); nếu không cần câu ví dụ thì để cả hai là chuỗi rỗng.
+- Không lặp lại từ, không trả từ có trong danh sách "Đã có". Chỉ trả về JSON đúng schema, không giải thích.`,
+    user: (o) =>
+      [
+        `[kotonoha-topic]`,
+        `Chủ đề: ${o.topic}`,
+        `Trình độ: ${o.level === 'mixed' ? 'hỗn hợp N5–N1 (thông dụng trước)' : `${o.level} (có thể thêm vài từ khó hơn nếu là từ then chốt của chủ đề)`}`,
+        `Số từ: ${o.count}`,
+        `Loại từ: ${{ all: 'tất cả (danh từ, động từ, tính từ, cụm từ)', noun: 'chỉ danh từ', verb: 'chỉ động từ', adj: 'chỉ tính từ', phrase: 'chỉ cụm từ / câu cố định' }[o.pos]}`,
+        `Câu ví dụ: ${o.examples ? 'có (mỗi từ một câu)' : 'không (để example.ja và example.vi rỗng)'}`,
+        o.exclude.length ? `Đã có (không gợi ý lại): ${o.exclude.join('、')}` : '',
+        `Trả về: {"words":[{"word":"注文","reading":"ちゅうもん","meaning":"gọi món, đặt hàng","hanViet":"CHÚ VĂN","pos":"noun","level":"N4","example":{"ja":"注文してもいいですか。","vi":"Tôi gọi món được chưa?"}}]}`,
+      ]
+        .filter(Boolean)
+        .join('\n'),
+  },
 }

@@ -3,6 +3,7 @@ import { useCards } from '../hooks/useProgress'
 import { backupFileName, createBackup, mergeCards, parseBackup, type Backup } from '../lib/backup'
 import { kanaProgress, mergeKanaStats, useKanaStats } from '../lib/kanaProgress'
 import { aiWords, mergeAiWords } from '../lib/aiWords'
+import { customVocab, mergeCustomWords } from '../lib/customVocab'
 import { grammarChecked, mergeChecked } from '../lib/grammarChecked'
 import { mergeNotebooks, notebooks } from '../lib/notebooks'
 import { progress } from '../lib/progress'
@@ -27,7 +28,7 @@ export function BackupPanel() {
   const kanaTotal = Object.keys(kanaStats).length
 
   const exportFile = () => {
-    const blob = new Blob([JSON.stringify(createBackup(cards, lessonSize, kanaStats, new Date(), notebooks.getSnapshot(), grammarChecked.getSnapshot(), aiWords.getSnapshot(), { reviewLog: reviewLog.packed(), srsSettings: srsSettings.getSnapshot(), locale: getLocale() }), null, 1)], { type: 'application/json' })
+    const blob = new Blob([JSON.stringify(createBackup(cards, lessonSize, kanaStats, new Date(), notebooks.getSnapshot(), grammarChecked.getSnapshot(), aiWords.getSnapshot(), { reviewLog: reviewLog.packed(), srsSettings: srsSettings.getSnapshot(), locale: getLocale(), customWords: customVocab.getSnapshot() }), null, 1)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -61,7 +62,11 @@ export function BackupPanel() {
       added: m.added,
       updated: m.updated,
       kana: k.changed,
-      notes: (nb ? nb.addedBooks + nb.addedItems : 0) + gc.added + mergeAiWords(aiWords.getSnapshot(), r.backup.aiWords ?? {}).added,
+      notes:
+        (nb ? nb.addedBooks + nb.addedItems : 0) +
+        gc.added +
+        mergeAiWords(aiWords.getSnapshot(), r.backup.aiWords ?? {}).added +
+        mergeCustomWords(customVocab.getSnapshot(), r.backup.customWords ?? {}).added,
     })
   }
 
@@ -78,6 +83,8 @@ export function BackupPanel() {
     if (gc.added) grammarChecked.replace(gc.map)
     const aw = mergeAiWords(aiWords.getSnapshot(), pending.backup.aiWords ?? {})
     if (aw.added) aiWords.replace(aw.map)
+    const cw = mergeCustomWords(customVocab.getSnapshot(), pending.backup.customWords ?? {})
+    if (cw.added + cw.updated) customVocab.replace(cw.map)
     if (pending.backup.lessonSize) setLessonSize(pending.backup.lessonSize)
     if (pending.backup.reviewLog) reviewLog.replace(mergeLogs(reviewLog.packed(), pending.backup.reviewLog))
     if (pending.backup.srsSettings) srsSettings.replace(pending.backup.srsSettings)

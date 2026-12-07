@@ -20,6 +20,20 @@ export interface AiContent {
   drawnKanji: string
   /** Kiểm tra kết nối trong Cài đặt */
   ping: { system: string; user: string }
+  /** "Tạo sổ tay theo chủ đề": AI gợi ý danh sách từ (trả JSON theo TOPIC_SCHEMA) */
+  topic: { system: string; user: (o: TopicPrompt) => string }
+}
+
+/** Tham số câu hỏi gợi ý từ theo chủ đề. */
+export interface TopicPrompt {
+  topic: string
+  /** 'mixed' = nhiều trình độ */
+  level: Level | 'mixed'
+  count: number
+  pos: 'all' | 'noun' | 'verb' | 'adj' | 'phrase'
+  examples: boolean
+  /** Từ đã có trong danh sách (không gợi ý lại) */
+  exclude: string[]
 }
 
 export type ExplainLang = 'vi' | 'ja'
