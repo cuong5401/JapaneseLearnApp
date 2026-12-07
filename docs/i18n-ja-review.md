@@ -1,6 +1,6 @@
 # Rà soát bản dịch giao diện 日本語
 
-Sinh tự động bằng `npm run i18n:review` từ `src/i18n/vi.ts` và `src/i18n/ja.ts` (1027 khóa).
+Sinh tự động bằng `npm run i18n:review` từ `src/i18n/vi.ts` và `src/i18n/ja.ts` (1025 khóa).
 Sửa bản dịch trong `src/i18n/ja.ts` rồi chạy lại lệnh này. `{ten}` là tham số; `{n, plural, …}` / `{unit, select, …}` là số nhiều / chọn nhánh; `<b>…</b>` là phần được định dạng riêng.
 Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, cách dùng trợ số từ, câu dịch ví dụ) không nằm ở đây: luôn là tiếng Việt.
 
@@ -1160,10 +1160,8 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 
 | Khóa | Tiếng Việt | 日本語 |
 |---|---|---|
-| `review.bo` | Bộ {name} | 部首 {name} |
+| `review.chamDeLat` | Chạm vào thẻ để lật · Space | タップでめくる · Space |
 | `review.chonBaiHoc` | Chọn bài học | 課を選ぶ |
-| `review.chuaCoCachDoc` | Chưa có cách đọc | 読み方なし |
-| `review.chuaCoDuLieu` | Chưa có dữ liệu cho chữ này. | この字のデータはまだありません。 |
 | `review.chuaCoTheNao` | Chưa có thẻ nào đến hạn | 復習時期のカードはまだありません |
 | `review.conLai` | Còn lại | 残り |
 | `review.conThe` | Còn {length} thẻ | 残り {length} 枚 |
@@ -1174,21 +1172,21 @@ Dữ liệu học (nghĩa từ, âm Hán Việt, giải thích ngữ pháp, các
 | `review.kho` | Khó | 難しい |
 | `review.kindDeck` | {kind}, {deck} | {kind}・{deck} |
 | `review.latThe` | Lật thẻ | カードをめくる |
-| `review.mauNayChuaTach` | Mẫu này chưa tách được ý nghĩa, mở trang chi tiết để xem. | この文型は意味をまだ取り出せていません。詳細ページで確認してください。 |
+| `review.latTheTruoc` | Lật thẻ trước rồi mới vuốt để chấm | 先にカードをめくってください |
 | `review.nextIn` | Thẻ tiếp theo sau <time>{time}</time> | 次のカードまで <time>{time}</time> |
 | `review.nho` | Nhớ | 覚えた |
-| `review.nhoLaiCachDoc` | Nhớ lại cách đọc và nghĩa rồi lật thẻ. | 読み方と意味を思い出してから、カードをめくってください。 |
 | `review.onLuonBayGio` | Ôn luôn bây giờ | 今すぐ復習 |
 | `review.phienOnTap` | Phiên ôn tập | 復習セッション |
 | `review.quen` | Quên | 忘れた |
 | `review.quenTrongPhien` | Quên trong phiên | 今回忘れた数 |
 | `review.so` | {radical} số {no} | {radical} 番号 {no} |
 | `review.so2` | {counter}: số + {counter2} | {counter}：数＋{counter2} |
+| `review.swipeHint` | Vuốt trái = Quên · Vuốt phải rồi trượt lên/xuống để chọn Khó / Nhớ / Dễ | 左スワイプ＝忘れた · 右スワイプして上下に動かすと 難しい／覚えた／簡単 を選べます |
 | `review.theTiepTheoDen` | Thẻ tiếp theo đến hạn lúc {time}. | 次のカードは {time} に復習時期になります。 |
 | `review.theVuaHocDang` | Thẻ vừa học đang ở bước nhắc lại ngắn. Chờ một chút để nhớ chắc hơn, hoặc ôn luôn. | 学習したばかりのカードは短い間隔で繰り返し中です。少し待つとより定着します。今すぐ復習もできます。 |
-| `review.xemGiaiThichDay` | Xem giải thích đầy đủ | 詳しい説明を見る |
 | `review.xongTheHetThe` | Xong {done} thẻ. Hết thẻ cần ôn. | {done} 枚完了。復習するカードはもうありません。 |
 | `review.xuatHienTu` | {kanji}, xuất hiện từ {firstLevel} | {kanji}、{firstLevel} から出現 |
+| `review.zoneLabel` | {grade} · {delay} | {grade} · {delay} |
 
 ## saveSheet
 

@@ -1,26 +1,23 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { Celebration } from '../components/Celebration'
 import { GridCell } from '../components/GridCell'
 import { PageHeader } from '../components/PageHeader'
 import { Button, ButtonLink } from '../components/Pressable'
 import { STUDY_PAGE, SessionPanel, StudyLayout } from '../components/StudyLayout'
-import { SpeakButton } from '../components/SpeakButton'
 import { deckTitle, isCurrentId } from '../data'
-import { useEntries } from '../hooks/useData'
+import { useEntries, useFiles } from '../hooks/useData'
 import { LoadError, PageSkeleton } from '../components/LoadState'
-import { HanViet, WordMeta } from '../components/VocabBits'
-import { speechText } from '../lib/speech'
 import { isInteractiveTarget } from '../lib/keyboard'
 import { progress } from '../lib/progress'
 import { LEARN_AHEAD_MS, nextDue } from '../lib/reviewQueue'
 import { formatDelay, preview } from '../lib/srs'
 import { useSrsSettings } from '../lib/srsSettings'
+import { readJSON, writeJSON } from '../lib/storage'
 import { useCards, useNow, useReviewQueue } from '../hooks/useProgress'
-import { kanjiOfRadical } from '../data/radicalKanji'
-import { CounterBack, CounterFront } from '../components/study/counterFaces'
-import type { Grade, StudyEntry } from '../types'
+import { entryFaces, entryLabel as cardLabel, sampleWordIds, type EntryCard } from '../components/study/faces'
+import { ReviewCard, type ReviewCardHandle } from '../components/study/ReviewCard'
+import type { Grade, KanjiEntry, StudyEntry } from '../types'
 import { ResumePrompt } from '../components/study/ResumePrompt'
 import { useLeaveGuard, useStudySession } from '../hooks/useStudySession'
 import { formatDateTime, t as tr } from '../i18n'
@@ -50,101 +47,6 @@ const gradeItem = {
   hidden: { opacity: 0, y: 16 },
   show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 500, damping: 32 } },
 } as const
-
-function Front({ entry }: { entry: StudyEntry }) {
-  if (entry.kind === 'counter') return <CounterFront item={entry.item} n={entry.n} />
-  if (entry.kind === 'char') return <GridCell className="w-[clamp(7rem,34cqw,9.5rem)]">{entry.item.char}</GridCell>
-  if (entry.kind === 'radical') return <GridCell className="w-[clamp(7rem,34cqw,9.5rem)]">{entry.item.radical}</GridCell>
-  if (entry.kind === 'kanji') return <GridCell className="w-[clamp(7rem,34cqw,9.5rem)]">{entry.item.kanji}</GridCell>
-  if (entry.kind === 'grammar')
-    return (
-      <p lang="ja" className="max-w-full text-center font-jp text-[clamp(1.5rem,8cqw,2.25rem)] leading-snug font-bold break-words">
-        {entry.item.title}
-      </p>
-    )
-  return (
-    <p lang="ja" className="max-w-full text-center font-jp text-[clamp(2rem,12cqw,3.25rem)] font-bold break-words">
-      {entry.item.word}
-    </p>
-  )
-}
-
-function Back({ entry }: { entry: StudyEntry }) {
-  // Chữ ngoài kanji.json không vào lịch ôn; chỉ phòng khi có thẻ cũ.
-  if (entry.kind === 'char') return <p className="text-center text-muted">{tr('review.chuaCoDuLieu')}</p>
-  if (entry.kind === 'counter') return <CounterBack item={entry.item} n={entry.n} />
-  if (entry.kind === 'radical') {
-    const r = entry.item
-    const chars = kanjiOfRadical(r.no).slice(0, 8)
-    return (
-      <div className="text-center">
-        <p className="text-2xl font-bold capitalize">{tr('review.bo', { name: r.name })}</p>
-        <p className="text-muted">{r.meaning}</p>
-        {chars.length > 0 && (
-          <p lang="ja" className="mt-3 font-jp text-xl tracking-widest">
-            {chars.join('')}
-          </p>
-        )}
-      </div>
-    )
-  }
-  if (entry.kind === 'kanji') {
-    const k = entry.item
-    return (
-      <div className="text-center">
-        <p className="text-2xl font-bold tracking-wide">{k.hanViet}</p>
-        {k.hanVietAlt?.length ? <p className="text-sm text-muted">{tr('common.amKhac', { join: k.hanVietAlt.join(', ') })}</p> : null}
-        <p className="mt-2 text-sm text-muted">{tr('common.tuChuaChuNay', { wordCount: k.wordCount })}</p>
-      </div>
-    )
-  }
-  if (entry.kind === 'grammar') {
-    const g = entry.item
-    const ex = g.examples?.[0]
-    return (
-      <div className="w-full text-center">
-        <p className="text-lg font-semibold">{g.meaning ?? tr('review.mauNayChuaTach')}</p>
-        {ex && (
-          <p className="mt-3 text-sm text-muted">
-            <span lang="ja" className="font-jp text-base text-ink">
-              {ex.ja}
-            </span>
-            {ex.vi && (
-              <>
-                <br />
-                {ex.vi}
-              </>
-            )}
-          </p>
-        )}
-        <Link to={`/grammar/${g.level.toLowerCase()}/${g.id}`} className="mt-3 inline-block text-sm font-medium text-ai hover:underline">{tr('review.xemGiaiThichDay')}</Link>
-      </div>
-    )
-  }
-  const w = entry.item
-  return (
-    <div className="w-full text-center">
-      <p lang="ja" className="flex items-center justify-center gap-3 font-jp text-xl">
-        {w.reading || <span className="font-sans text-sm text-muted">{tr('review.chuaCoCachDoc')}</span>}
-        <SpeakButton text={speechText(w)} size="sm" />
-      </p>
-      <HanViet text={w.hanViet} className="mt-1" />
-      <p className="mt-2 text-2xl font-semibold">{w.meaning}</p>
-      <div className="mx-auto mt-3 w-fit max-w-full text-left">
-        <WordMeta item={w} compact />
-      </div>
-      {w.example && (
-        <p className="mt-3 text-sm text-muted">
-          <span lang="ja" className="font-jp text-ink">
-            {w.example.ja}
-          </span>
-          <br />
-          {w.example.vi}
-        </p>
-      )}
-    </div>
-  )
-}
 
 const KIND_LABEL = { get word() {
     return tr('common.tuVung')
@@ -186,6 +88,13 @@ const SHORTCUTS = [
 ]
 
 const NO_IDS: string[] = []
+
+/** Gợi ý vuốt chỉ hiện cho vài thẻ đầu tiên (đếm số lần chấm, lưu trên máy). */
+const SWIPE_HINT_KEY = 'review-swipe-hint'
+const SWIPE_HINT_TIMES = 5
+const NEED_FLIP_MS = 1800
+const KANJI_INDEX = ['kanji/kanji.json']
+const NO_PATHS: string[] = []
 
 const clock = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000))
@@ -237,6 +146,29 @@ export function Review() {
   const entry = id ? lookup.entries.get(id) : undefined
   const card = id ? cards[id] : undefined
 
+  // Mặt thẻ dùng chung với flashcard (sổ tay): chữ Hán cần vài từ tiêu biểu, bộ thủ cần âm Hán Việt của chữ thuộc bộ.
+  const kanjiItems = useMemo(
+    () => [...lookup.entries.values()].flatMap((e) => (e.kind === 'kanji' ? [e.item] : [])),
+    [lookup.entries],
+  )
+  const words = useEntries(useMemo(() => sampleWordIds(kanjiItems), [kanjiItems]))
+  const hasRadical = useMemo(() => [...lookup.entries.values()].some((e) => e.kind === 'radical'), [lookup.entries])
+  const kanjiIndex = useFiles(hasRadical ? KANJI_INDEX : NO_PATHS)
+  const kanjiList = kanjiIndex.data[0] as KanjiEntry[] | undefined
+  const byChar = useMemo(() => new Map<string, KanjiEntry>((kanjiList ?? []).map((k) => [k.kanji, k])), [kanjiList])
+  const faces = useMemo(() => entryFaces(words.entries, byChar), [words.entries, byChar])
+  const entryCard: EntryCard | null = id && entry ? { id, entry } : null
+
+  const [swipeHint, setSwipeHint] = useState(() => readJSON<number>(SWIPE_HINT_KEY, 0) < SWIPE_HINT_TIMES)
+  // Vuốt khi chưa lật: nhắc "Lật thẻ trước" một lúc.
+  const [needFlip, setNeedFlip] = useState(false)
+  useEffect(() => {
+    if (!needFlip) return
+    const timer = setTimeout(() => setNeedFlip(false), NEED_FLIP_MS)
+    return () => clearTimeout(timer)
+  }, [needFlip])
+  const cardRef = useRef<ReviewCardHandle>(null)
+
   // Nhãn thời gian tới lần ôn tiếp theo trên 4 nút (xem trước bằng scheduler.repeat)
   const previews = useMemo(() => {
     if (!card) return []
@@ -250,6 +182,12 @@ export function Review() {
     if (!id) return
     progress.grade(id, q)
     setShown(false)
+    setNeedFlip(false)
+    if (swipeHint) {
+      const n = readJSON<number>(SWIPE_HINT_KEY, 0) + 1
+      writeJSON(SWIPE_HINT_KEY, n)
+      if (n >= SWIPE_HINT_TIMES) setSwipeHint(false)
+    }
     setTurn((t) => t + 1)
     if (id === early) setEarly(null)
     if (q === 1) setLapses((l) => l + 1)
@@ -264,10 +202,13 @@ export function Review() {
   useEffect(() => {
     if (!id || memory.offer) return
     const onKey = (e: KeyboardEvent) => {
-      if (isInteractiveTarget(e)) return
-      if (!shown && (e.key === ' ' || e.key === 'Enter')) {
+      // Focus ở thẻ: Space / Enter để nút lật tự bấm.
+      const onCard = e.target instanceof Element && e.target.closest('[data-flip-card]') !== null
+      if (onCard && (e.key === ' ' || e.key === 'Enter')) return
+      if (e.ctrlKey || e.metaKey || e.altKey || (isInteractiveTarget(e) && !onCard)) return
+      if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault()
-        setShown(true)
+        setShown((v) => !v)
       } else if (shown && ['1', '2', '3', '4'].includes(e.key)) gradeRef.current(GRADES[Number(e.key) - 1].q)
     }
     window.addEventListener('keydown', onKey)
@@ -346,26 +287,35 @@ export function Review() {
 
       <StudyLayout aside={aside}>
         {leaveGuard}
+        <p className="mb-2 h-5 truncate text-center text-xs text-muted">{entryLabel(entry)}</p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={turn}
             initial={{ opacity: 0, x: 32 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -32 }}
+            exit={{ opacity: 0 }}
             transition={{ duration: 0.18, ease: 'easeOut' }}
-            className="@container flex min-h-[clamp(22rem,58vh,27rem)] flex-col items-center justify-center gap-6 rounded-2xl border border-line bg-surface p-6"
           >
-            <span className="text-xs text-muted">{entryLabel(entry)}</span>
-            <Front entry={entry} />
-            <AnimatePresence mode="wait" initial={false}>
-              {shown ? (
-                <motion.div key="back" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
-                  <Back entry={entry} />
-                </motion.div>
-              ) : (
-                <motion.p key="hint" exit={{ opacity: 0 }} transition={{ duration: 0.1 }} className="text-center text-sm text-muted">{tr('review.nhoLaiCachDoc')}</motion.p>
-              )}
-            </AnimatePresence>
+            {entryCard && (
+              <ReviewCard
+                ref={cardRef}
+                card={entryCard}
+                faces={faces}
+                label={cardLabel(entry)}
+                flipped={shown}
+                onFlip={() => {
+                  setNeedFlip(false)
+                  setShown((v) => !v)
+                }}
+                onGrade={grade}
+                onNeedFlip={() => {
+                  setNeedFlip(true)
+                  cardRef.current?.nudge()
+                }}
+                gradeLabels={GRADES.map((g) => g.label)}
+                delays={previews}
+              />
+            )}
           </motion.div>
         </AnimatePresence>
 
@@ -378,6 +328,7 @@ export function Review() {
                   type="button"
                   variants={gradeItem}
                   whileTap={{ scale: 0.97 }}
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => grade(g.q)}
                   data-grade={g.q}
                   className={`flex min-h-14 flex-col items-center justify-center rounded-lg border-2 bg-surface font-semibold ${g.cls}`}
@@ -390,13 +341,14 @@ export function Review() {
               ))}
             </motion.div>
           ) : (
-            <Button
-              autoFocus
-              onClick={() => setShown(true)}
-              className="min-h-14 w-full rounded-lg bg-ai font-semibold text-on-ai hover:opacity-90"
-            >{tr('review.latThe')}</Button>
+            <p className={`flex min-h-14 items-center justify-center text-center text-sm ${needFlip ? 'font-medium text-beni' : 'text-muted'}`} data-review-hint aria-live="polite">
+              {needFlip ? tr('review.latTheTruoc') : tr('review.chamDeLat')}
+            </p>
           )}
         </div>
+        <p className="mt-2 min-h-8 text-center text-xs text-muted" data-swipe-hint>
+          {swipeHint && tr('review.swipeHint')}
+        </p>
       </StudyLayout>
     </div>
   )

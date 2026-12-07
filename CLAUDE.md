@@ -241,6 +241,24 @@
   tối thiểu 0.5; difficulty từ ease 1.3→9, 2.5→5, ≥3→3; giữ due/reps/last_review; lapses 0), chưa ôn → Mới.
 - Kana dùng kho riêng `kanaProgress` (không phải SRS).
 
+### Trang Ôn tập: chạm để lật, vuốt để chấm
+
+- Thẻ = `src/components/study/ReviewCard.tsx`, mặt thẻ dùng chung `entryFaces` (`faces.tsx`, như flashcard sổ tay) + lớp `.flip`
+  3D (reduced motion: đổi mặt không xoay). Cả thẻ là nút trong suốt `[data-flip-card]` aria-label "Lật thẻ": chạm lật, chạm lại lật
+  về (không chấm); nút / link trong thẻ (nghe, lưu sổ tay) không lật, không kéo. Không còn nút "Lật thẻ" lớn: mặt trước có gợi ý
+  "Chạm vào thẻ để lật · Space" (gợi ý trong mặt thẻ `[data-flip-hint]` bị ẩn ở trang này). Vùng thẻ cao cố định
+  `clamp(22rem,58vh,27rem)` khi lật / kéo / chuyển thẻ.
+- **Quy ước vuốt** (logic thuần `src/lib/reviewSwipe.ts`, test `reviewSwipe.test.ts`), **chỉ khi đã lật**:
+  vuốt TRÁI = Quên (vùng `--beni` ở mép trái, đậm dần); vuốt PHẢI = 3 ô xếp dọc ở mép phải, từ trên xuống **Khó · Nhớ · Dễ**
+  (chia đều chiều cao vùng thẻ, kèm khoảng ôn tiếp, `zoneAt`): ô ngang **vị trí ngón tay hiện tại** sáng lên, di lên / xuống để đổi ô
+  (rung `navigator.vibrate(10)`). Thả khi qua ngưỡng (30% chiều rộng, hoặc vuốt nhanh ≥ 600px/s cùng chiều và ≥ 32px) → chấm;
+  chưa đủ → bật về. Chạm dịch < 8px vẫn là chạm (lật). Kéo dọc rõ (> 1,5 lần ngang) = cuộn trang. Chưa lật mà vuốt ngang: lắc thẻ +
+  "Lật thẻ trước…". Pointer events (chuột = chạm), `touch-action: pan-y` + `touchmove` non-passive `preventDefault` khi đang kéo
+  (trang không cuộn). Tab Hỏi AI thu nhỏ (`useDockQuiet`).
+- Nút 4 mức + phím Space (lật / lật về), 1–4 giữ nguyên. Gợi ý vuốt dưới nút hiện cho 5 lần chấm đầu (`jla:v1:review-swipe-hint`, đếm).
+- Test: `tests/review.spec.ts` (chạm lật, nút nghe không lật, kéo phải 1/6 · 1/2 · 5/6 = Khó · Nhớ · Dễ, kéo trái = Quên, kéo ngắn
+  bật về, chưa lật không chấm, 390 / 1280px), `tests/review-swipe.mobile.spec.ts` (chạm thật qua CDP, trang không cuộn).
+
 ## Điều hướng và trang chủ
 
 - **Điều hướng chính đúng 5 mục** (`NAV` trong `src/lib/nav.ts`): 家 Trang chủ · 学 Học (`/learn`) · 復 Ôn tập (huy hiệu số thẻ)
@@ -349,7 +367,7 @@
 
 - Từ vựng N5–N1, từ ghép, từ láy, phó từ, thuật ngữ chuyên ngành: chia bài (cỡ bài tùy chọn), flashcard vuốt,
   quiz, đánh dấu đã học.
-- Ôn tập FSRS (4 mức chấm, bước học lại trong ngày, giới hạn mỗi ngày, Cài đặt → Ôn tập; trang Tiến độ: tỷ lệ nhớ
+- Ôn tập FSRS (chạm lật thẻ, vuốt trái Quên / vuốt phải chọn Khó · Nhớ · Dễ, 4 mức chấm, bước học lại trong ngày, giới hạn mỗi ngày, Cài đặt → Ôn tập; trang Tiến độ: tỷ lệ nhớ
   30 ngày, dự báo 30 ngày, số thẻ theo trạng thái). Quiz có nút Gợi ý (trắc nghiệm bỏ 2 đáp án sai, gõ: chữ đầu).
 - Chữ Hán: chia bài theo cấp xuất hiện, flashcard, quiz âm Hán Việt, chi tiết dạng ngăn xếp theo URL
   (`?k=` chữ gốc, `?xem=w:…~k:…~r:…`; desktop là panel/drawer, điện thoại là bottom sheet). Bộ thủ + chữ thuộc bộ.
