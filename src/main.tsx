@@ -70,6 +70,7 @@ const router = createBrowserRouter([
       { path: '/review', lazy: () => import('./pages/Review').then((m) => ({ Component: m.Review })) },
       { path: '/notebooks', lazy: () => import('./pages/Notebooks').then((m) => ({ Component: m.Notebooks })) },
       { path: '/notebooks/ai-topic', lazy: () => import('./pages/TopicNotebook').then((m) => ({ Component: m.TopicNotebook })) },
+      { path: '/notebooks/import', lazy: () => import('./pages/VocabImport').then((m) => ({ Component: m.VocabImport })) },
       { path: '/notebooks/:id', lazy: () => import('./pages/NotebookPage').then((m) => ({ Component: m.NotebookPage })) },
       { path: '/writing', lazy: () => import('./pages/Writing').then((m) => ({ Component: m.Writing })) },
       { path: '/progress', lazy: () => import('./pages/Progress').then((m) => ({ Component: m.Progress })) },

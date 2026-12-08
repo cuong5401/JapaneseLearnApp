@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createBackup, parseBackup } from './backup'
 import { addCustomWords, customToVocab, customWordId, isCustomWordId, mergeCustomWords, sanitizeCustomWords } from './customVocab'
-import { addItems, initialState, removeEverywhere, createBook } from './notebooks'
+import { addEntries, addItems, initialState, removeEverywhere, createBook, sanitizeState } from './notebooks'
 import { isCurrentId } from '../data'
 import { newCard, review } from './srs'
 
@@ -65,5 +65,44 @@ describe('kho "Từ của tôi"', () => {
     expect(next.id).toBe(id)
     expect(next.reps).toBe(1)
     expect(next.due).toBeGreaterThan(1000)
+  })
+})
+
+describe('nguồn "Tự nhập" (Nhập từ vựng)', () => {
+  it("CustomWord.src nhận 'import'; dữ liệu cũ không có src hoặc giá trị lạ → 'ai'", () => {
+    const id = customWordId('会議', 'かいぎ')
+    const r = addCustomWords({}, [{ word: '会議', reading: 'かいぎ', meaning: 'cuộc họp', hanViet: 'hội nghị', src: 'import' }], 1)
+    expect(r.state[id].src).toBe('import')
+    expect(addCustomWords({}, [word], 1).state[customWordId(word.word, word.reading)].src).toBe('ai')
+    const old = sanitizeCustomWords({ [id]: { word: '会議', reading: 'かいぎ', meaning: 'x', addedAt: 1 } })!
+    expect(old[id].src).toBe('ai')
+    expect(sanitizeCustomWords({ [id]: { word: '会議', reading: 'かいぎ', meaning: 'x', src: 'hack' } })![id].src).toBe('ai')
+    // qua Xuất / Nhập tiến độ vẫn giữ 'import'
+    const back = parseBackup(JSON.stringify(createBackup({}, 20, {}, new Date(0), undefined, undefined, undefined, { customWords: r.state })))
+    expect(back.ok && back.backup.customWords?.[id].src).toBe('import')
+  })
+
+  it("SavedExample.src nhận 'import'; addEntries bỏ mục đã có trong sổ, gắn câu ví dụ", () => {
+    let s = createBook(initialState(0), 'Văn phòng', 'ai', 'nb-1', 1)
+    s = addItems(s, 'nb-1', ['n5-aaaaaaaa'], 2).state
+    const r = addEntries(
+      s,
+      'nb-1',
+      [
+        { ref: 'n5-aaaaaaaa', examples: [{ ja: '文。', tr: 'câu', src: 'import' }] },
+        { ref: 'u-12345678', examples: [{ ja: '明日会議があります。', tr: 'Ngày mai có cuộc họp.', src: 'import' }] },
+        { ref: 'u-12345678' },
+        { ref: 'u-87654321' },
+      ],
+      3,
+    )
+    expect(r.added).toEqual(['u-12345678', 'u-87654321'])
+    const items = r.state.items['nb-1']
+    expect(items.map((it) => it.ref)).toEqual(['n5-aaaaaaaa', 'u-12345678', 'u-87654321'])
+    expect(items[0].examples).toBeUndefined()
+    expect(items[1].examples).toEqual([{ ja: '明日会議があります。', tr: 'Ngày mai có cuộc họp.', src: 'import' }])
+    expect(sanitizeState(r.state)!.items['nb-1'][1].examples![0].src).toBe('import')
+    expect(sanitizeState({ books: s.books, items: { 'nb-1': [{ ref: 'x', addedAt: 1, examples: [{ ja: 'a', tr: '', src: 'zzz' }] }] } })!.items['nb-1'][0].examples![0].src).toBe('tatoeba')
+    expect(addEntries(s, 'khong-co', [{ ref: 'u-1' }], 3).added).toEqual([])
   })
 })

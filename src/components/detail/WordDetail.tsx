@@ -99,7 +99,7 @@ export function KanjiBreakdown({ word, onPush }: { word: string; onPush: Push })
 }
 
 /**
- * Từ trong kho "Từ của tôi" (u-…): nhãn "AI tạo · chưa kiểm tra", sửa nghĩa / Hán Việt, xóa (gỡ khỏi mọi sổ và lịch ôn).
+ * Từ trong kho "Từ của tôi" (u-…): nhãn "AI tạo · chưa kiểm tra" (hoặc "Tự nhập" khi src = 'import'), sửa nghĩa / Hán Việt, xóa (gỡ khỏi mọi sổ và lịch ôn).
  * Chữ và cách đọc không sửa được (là khóa của thẻ ôn, sổ tay).
  */
 function CustomWordTools({ id }: { id: string }) {
@@ -119,7 +119,7 @@ function CustomWordTools({ id }: { id: string }) {
   return (
     <div className="mt-4 rounded-xl border border-kihada bg-kihada-soft/60 p-3 text-sm" data-custom-word>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">{t('wordDetail.aiTaoChuaKiemTra')}</span>
+        <span className="font-semibold">{word.src === 'import' ? t('wordDetail.tuNhap') : t('wordDetail.aiTaoChuaKiemTra')}</span>
         {word.topic && <span className="text-muted">{t('wordDetail.chuDeTu', { topic: word.topic })}</span>}
         <span className="ml-auto flex gap-1">
           <button type="button" onClick={() => setEditing((v) => !v)} className="min-h-11 rounded-lg px-3 font-medium hover:bg-surface">

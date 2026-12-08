@@ -4,20 +4,17 @@ import { PageHeader } from '../components/PageHeader'
 import { Button } from '../components/Pressable'
 import { Segmented } from '../components/Segmented'
 import { SpeakButton } from '../components/SpeakButton'
-import { BookColor } from '../components/notebook/BookColor'
-import { ColorPicker } from '../components/notebook/SaveSheet'
-import { TERM_INFO, VOCAB_DECK_INFO, getTerms } from '../data'
-import { useFiles } from '../hooks/useData'
+import { TargetPicker, type Target } from '../components/notebook/TargetPicker'
+import { useVocabIndex } from '../hooks/useVocabIndex'
 import { useAiSettings } from '../lib/ai/settings'
 import { streamTopicWords } from '../lib/ai/topic'
 import { AiError, aiErrorText } from '../lib/ai/types'
 import { customVocab, customWordId, useCustomWords } from '../lib/customVocab'
-import { notebooks, useNotebooks, type NotebookColor } from '../lib/notebooks'
+import { notebooks, useNotebooks } from '../lib/notebooks'
 import { showToast } from '../lib/toast'
 import {
   TOPIC_COUNTS,
   TOPIC_POS,
-  buildVocabIndex,
   isKanaReading,
   matchWord,
   mergeWords,
@@ -26,9 +23,8 @@ import {
   type TopicOptions,
   type TopicPos,
   type TopicWord,
-  type VocabSource,
 } from '../lib/topicWords'
-import { LEVELS, TERM_CATEGORIES, VOCAB_DECKS, type VocabItem } from '../types'
+import { LEVELS } from '../types'
 import { t } from '../i18n'
 
 /** Gợi ý chủ đề mẫu (chạm để điền). */
@@ -42,14 +38,10 @@ const POS_LABEL: Record<TopicPos, () => string> = {
   phrase: () => t('topicNotebook.cumTu'),
 }
 
-const VOCAB_PATHS = VOCAB_DECKS.map((k) => VOCAB_DECK_INFO[k].path)
-
 interface Row extends TopicWord {
   key: string
   checked: boolean
 }
-
-type Target = { kind: 'new'; name: string; color: NotebookColor } | { kind: 'book'; id: string }
 
 interface Draft {
   opts: TopicOptions
@@ -158,16 +150,7 @@ export function TopicNotebook() {
   useEffect(() => () => abort.current?.abort(), [])
 
   // Chỉ mục dữ liệu Kotonoha (từ vựng N5–N1, từ ghép, từ láy, phó từ, thuật ngữ) để đối chiếu.
-  const files = useFiles(VOCAB_PATHS)
-  const ready = files.status === 'ready'
-  const loaded = files.data.filter(Boolean).length
-  const index = useMemo(() => {
-    if (!ready) return null
-    const sources: VocabSource[] = VOCAB_DECKS.map((k, i) => ({ items: (files.data[i] as VocabItem[] | undefined) ?? [], label: VOCAB_DECK_INFO[k].level ?? VOCAB_DECK_INFO[k].name }))
-    for (const c of TERM_CATEGORIES) sources.push({ items: getTerms(c), label: TERM_INFO[c].name })
-    return buildVocabIndex(sources)
-    // files.data là mảng mới mỗi lần render; số file đã tải đủ để biết khi nào dựng lại.
-  }, [ready, loaded]) // eslint-disable-line react-hooks/exhaustive-deps
+  const index = useVocabIndex()
 
   const targetBookId = target.kind === 'book' ? target.id : null
   const inBook = useMemo(() => new Set((targetBookId ? nb.items[targetBookId] : undefined)?.map((it) => it.ref) ?? []), [nb.items, targetBookId])
@@ -471,59 +454,7 @@ export function TopicNotebook() {
           </div>
 
           <div className="mt-6 rounded-2xl border border-line bg-surface p-4 sm:p-5" data-topic-save>
-            <h2 className="font-semibold">{t('topicNotebook.luuVao')}</h2>
-            {fixedBook ? (
-              <p className="mt-2 flex items-center gap-2">
-                <BookColor color={fixedBook.color} className="size-5" />
-                <span className="font-medium">{fixedBook.name}</span>
-              </p>
-            ) : (
-              <>
-                <div className="mt-2">
-                  <Segmented
-                    size="sm"
-                    label={t('topicNotebook.luuVao')}
-                    value={target.kind}
-                    onChange={(k) => setTarget(k === 'new' ? { kind: 'new', name: opts.topic.trim(), color: 'ai' } : { kind: 'book', id: nb.books[0].id })}
-                    options={[
-                      { value: 'new', label: t('topicNotebook.soMoi') },
-                      { value: 'book', label: t('topicNotebook.soCoSan') },
-                    ]}
-                  />
-                </div>
-                {target.kind === 'new' ? (
-                  <div className="mt-3">
-                    <label className="block text-sm font-medium">
-                      {t('notebooks.tenSoTay')}
-                      <input
-                        value={target.name}
-                        onChange={(e) => setTarget({ ...target, name: e.target.value })}
-                        maxLength={60}
-                        placeholder={opts.topic}
-                        className="mt-1 h-11 w-full rounded-lg border-2 border-line bg-paper px-3 outline-none focus:border-ai pointer-coarse:text-base"
-                      />
-                    </label>
-                    <p className="mt-3 mb-1.5 text-sm font-medium">{t('notebooks.mau')}</p>
-                    <ColorPicker value={target.color} onChange={(color) => setTarget({ ...target, color })} />
-                  </div>
-                ) : (
-                  <label className="mt-3 block text-sm font-medium">
-                    {t('topicNotebook.chonSo')}
-                    <select
-                      value={target.id}
-                      onChange={(e) => setTarget({ kind: 'book', id: e.target.value })}
-                      className="mt-1 h-11 w-full rounded-lg border-2 border-line bg-paper px-3 outline-none focus:border-ai pointer-coarse:text-base"
-                    >
-                      {nb.books.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </>
-            )}
+            <TargetPicker value={target} onChange={setTarget} defaultName={opts.topic.trim()} fixedBookId={fixedBook?.id} heading={t('topicNotebook.luuVao')} />
             <Button
               onClick={save}
               disabled={!chosen.length || busy !== null}

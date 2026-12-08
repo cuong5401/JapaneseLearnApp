@@ -227,8 +227,8 @@
 - **Kho "Từ của tôi"** (custom vocab, `src/lib/customVocab.ts`, `jla:v1:custom-words`): từ không có trong dữ liệu Kotonoha mà người
   dùng lưu (hiện là từ AI gợi ý theo chủ đề). Id **`u-<8 hex>`** = FNV-1a (`hash8` trong `aiWords.ts`) của `chữ|cách đọc` → là khóa
   SRS / sổ tay / URL như id dữ liệu, **không đổi cách sinh**; vì vậy chữ và cách đọc không sửa được sau khi lưu (chỉ sửa nghĩa,
-  Hán Việt). Lưu lại cùng từ không ghi đè bản đã sửa. Mục `{ word, reading, meaning, hanViet, pos?, level?, example?, src: 'ai',
-  topic?, addedAt, updatedAt }`. `useEntries` trả `kind: 'word'`, `deck: { kind: 'custom' }` (nhãn "Từ của tôi") → học được bằng
+  Hán Việt). Lưu lại cùng từ không ghi đè bản đã sửa. Mục `{ word, reading, meaning, hanViet, pos?, level?, example?, src: 'ai' | 'import',
+  topic?, addedAt, updatedAt }` (`src` lạ / thiếu → `'ai'`; chi tiết từ hiện "AI tạo · chưa kiểm tra" hoặc "Tự nhập"). `useEntries` trả `kind: 'word'`, `deck: { kind: 'custom' }` (nhãn "Từ của tôi") → học được bằng
   flashcard, quiz, ôn tập FSRS như từ thường; tìm kiếm toàn app (`useSearchDocs`) thấy được. Chi tiết từ: khối `CustomWordTools`
   (nhãn "AI tạo · chưa kiểm tra", Sửa, Xóa từ = gỡ khỏi mọi sổ + bỏ thẻ ôn + xóa khỏi kho). Có trong Xuất / Nhập
   (`backup.customWords`, gộp giữ bản `updatedAt` mới hơn). Khác kho `aw-…` (`aiWords`, từ khung Hỏi AI gợi ý): hai kho độc lập.
@@ -255,6 +255,23 @@
 - Test: `customVocab.test.ts` (id, lưu, gộp, xuất/nhập, sổ tay nhiều mục, SRS với `u-…`), `ai/topic.test.ts` (mock: parse, trùng,
   romaji, Tìm thêm, JSON lỗi), `tests/topic-notebook.spec.ts` (390 / 1280px: chủ đề "Nhà hàng" → bỏ chọn 3 → lưu sổ mới → Học ngay;
   "Đã có trong sổ", Tìm thêm, nháp sau F5, tìm kiếm; chưa có key; JSON lỗi).
+
+## Nhập từ vựng (`/notebooks/import`)
+
+- Nút "Nhập từ vựng" ở trang Sổ tay. Màn soạn: khung "Hướng dẫn định dạng cho AI" (`FORMAT_INSTRUCTIONS` trong `src/lib/vocabImport.ts`,
+  bản theo ngôn ngữ giao diện, thiếu thì vi; **không** để trong từ điển vì bản ja có ví dụ tiếng Việt) + nút Sao chép, ô dán (nháp ở
+  sessionStorage `jla:vocab-import`), "Chọn file .txt" (≤ 1 MB), "Xem trước". Không giải thích định dạng cho người dùng.
+- Parser thuần `parseVocabText` (test `vocabImport.test.ts`): `chữ | cách đọc | nghĩa | Hán Việt` (3 phần đầu bắt buộc, `|` hoặc `｜`);
+  `> câu | dịch` = câu ví dụ của mục ngay trên (≤ 5); dòng `#` đầu = tên sổ mặc định. Bỏ (đếm `ignored`, không lỗi): dòng trống, BOM,
+  dòng ```` ``` ````, dòng không có `|` (lời dẫn AI), `>` mồ côi. Lỗi (mã → câu i18n `vocabImport.loi*`): `missing`, `reading` (không phải
+  toàn kana; từ toàn kana thiếu cách đọc thì lấy chính nó), `tooLong` (giới hạn như `sanitizeCustomWords`), `duplicate`, `limit` (> 500 từ).
+- Xem trước: "Có sẵn trong Kotonoha" (`matchWord`, dùng id dữ liệu) / "Đã có trong Từ của tôi" (Giữ nguyên | Cập nhật) / "Mới" / "Lỗi
+  (dòng n): …"; "Đã có trong sổ" không chọn được. ≥ md là bảng cột, < md là thẻ. Sổ đích: `TargetPicker` (dùng chung với sổ theo chủ đề),
+  chỉ mục dữ liệu: `useVocabIndex` (dùng chung). Nhập = `customVocab.saveMany(src 'import', topic = tên #, example = câu đầu)`,
+  `customVocab.update` (Cập nhật), `notebooks.addEntries` (mục + `examples` src `'import'`) → tự đi qua đồng bộ / Xuất tiến độ. Kết quả
+  "x từ mới, y từ có sẵn, z bỏ qua" + "Mở sổ tay". `SavedExample.src` có thêm `'import'` (không gắn nhãn AI).
+- Test: `tests/vocab-import.spec.ts` (390 / 1280px: sao chép → clipboard, dán kiểu AI → trạng thái, Cập nhật, bỏ tick → sổ mới tên # →
+  tóm tắt → mở sổ → flashcard → nhãn "Tự nhập"; chọn file .txt; nháp sau F5). `IMPORT_SHOTS=<thư mục>` chụp màn.
 
 ## Đồng bộ giữa các thiết bị (tùy chọn, Supabase)
 
@@ -457,7 +474,8 @@
   fallback AI tạo câu khi có key.
 - Luyện kana: bảng chữ, flashcard (dùng chung `FlashcardSession` với `grader` ghi mức thuộc kana), gõ romaji,
   trắc nghiệm, nghe.
-- Sổ tay (nhiều sổ, màu; nhấn giữ nút đánh dấu để lưu nhanh; tạo sổ theo chủ đề bằng AI, kho "Từ của tôi"). Tìm kiếm toàn cục (phím `/`), vẽ tay tìm kanji.
+- Sổ tay (nhiều sổ, màu; nhấn giữ nút đánh dấu để lưu nhanh; tạo sổ theo chủ đề bằng AI, nhập từ vựng từ văn bản / file .txt,
+  kho "Từ của tôi"). Tìm kiếm toàn cục (phím `/`), vẽ tay tìm kanji.
 - "Hỏi AI": trang `/ai` + khung chat nổi ở mọi trang (`AiDock`, tab lề phải kéo được, Back/Esc thu gọn, chip
   "Hỏi về …" theo mục đang xem). **Chế độ cố định theo cuộc trò chuyện** (`Conversation.mode`), hiện thành nhãn nhỏ cạnh tên
   cuộc (`ConversationTitle`, `ModeBadge`) và trong lịch sử; không còn hàng chip chế độ. Cuộc mới (nút "+" ở header khung nổi,

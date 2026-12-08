@@ -107,6 +107,12 @@ export function Notebooks() {
             </svg>
             {t('notebooks.taoTheoChuDeAi')}
           </ButtonLink>
+          <ButtonLink to="/notebooks/import" data-import-link className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border-2 border-ai px-4 font-semibold text-ai hover:bg-ai-soft">
+            <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+              <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+            </svg>
+            {t('notebooks.nhapTuVung')}
+          </ButtonLink>
           {!creating && (
             <Button onClick={() => setCreating(true)} className="min-h-11 rounded-lg bg-ai px-4 font-semibold text-on-ai hover:opacity-90">{t('notebooks.taoSoTay')}</Button>
           )}

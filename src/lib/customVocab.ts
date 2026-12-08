@@ -24,15 +24,16 @@ export interface CustomWord {
   /** Trình độ AI ước lượng */
   level?: string
   example?: { ja: string; vi: string }
-  /** Nguồn: 'ai' = AI tạo, chưa kiểm tra */
-  src: 'ai'
+  /** Nguồn: 'ai' = AI tạo, chưa kiểm tra; 'import' = người dùng tự nhập (Nhập từ vựng) */
+  src: CustomWordSrc
   /** Chủ đề lúc tạo (để biết từ đến từ đâu) */
   topic?: string
   addedAt: number
   updatedAt: number
 }
 
-export type CustomWordInput = Pick<CustomWord, 'word' | 'reading' | 'meaning' | 'hanViet'> & Partial<Pick<CustomWord, 'pos' | 'level' | 'example' | 'topic'>>
+export type CustomWordSrc = 'ai' | 'import'
+export type CustomWordInput = Pick<CustomWord, 'word' | 'reading' | 'meaning' | 'hanViet'> & Partial<Pick<CustomWord, 'pos' | 'level' | 'example' | 'topic' | 'src'>>
 
 export const customWordId = (word: string, reading: string) => `u-${hash8(`${word}|${reading}`)}`
 export const isCustomWordId = (id: string) => /^u-[0-9a-f]{8}$/.test(id)
@@ -70,7 +71,7 @@ export function sanitizeCustomWords(raw: unknown): Record<string, CustomWord> | 
       ...(str(o.pos, 30) ? { pos: str(o.pos, 30) } : {}),
       ...(str(o.level, 10) ? { level: str(o.level, 10) } : {}),
       ...(ex?.ja ? { example: ex } : {}),
-      src: 'ai',
+      src: o.src === 'import' ? 'import' : 'ai',
       ...(str(o.topic, 60) ? { topic: str(o.topic, 60) } : {}),
       addedAt: isNum(o.addedAt) ? o.addedAt : 0,
       updatedAt: isNum(o.updatedAt) ? o.updatedAt : isNum(o.addedAt) ? o.addedAt : 0,
@@ -105,7 +106,7 @@ export function addCustomWords(state: Record<string, CustomWord>, list: readonly
     const id = customWordId(w.word, w.reading)
     ids.push(id)
     if (next[id]) continue
-    next[id] = sanitizeCustomWords({ [id]: { ...w, id, src: 'ai', addedAt: now, updatedAt: now } })?.[id] ?? next[id]
+    next[id] = sanitizeCustomWords({ [id]: { ...w, id, src: w.src ?? 'ai', addedAt: now, updatedAt: now } })?.[id] ?? next[id]
   }
   return { state: next, ids }
 }
@@ -133,8 +134,8 @@ export const customVocab = {
     if (r.ids.some((id) => r.state[id] !== state[id])) commit(r.state)
     return r.ids
   },
-  /** Sửa nghĩa / Hán Việt / từ loại (không đổi chữ và cách đọc: id là khóa SRS, sổ tay). */
-  update(id: string, patch: Partial<Pick<CustomWord, 'meaning' | 'hanViet' | 'pos'>>) {
+  /** Sửa nghĩa / Hán Việt / từ loại / câu ví dụ / nguồn (không đổi chữ và cách đọc: id là khóa SRS, sổ tay). */
+  update(id: string, patch: Partial<Pick<CustomWord, 'meaning' | 'hanViet' | 'pos' | 'example' | 'src'>>) {
     const cur = state[id]
     if (!cur) return
     const next = sanitizeCustomWords({ [id]: { ...cur, ...patch, updatedAt: Date.now() } })?.[id]

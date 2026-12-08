@@ -17,12 +17,12 @@ export interface Notebook {
   updatedAt: number
 }
 
-/** Câu ví dụ lưu kèm một từ trong sổ tay (Tatoeba hoặc AI tạo). */
+/** Câu ví dụ lưu kèm một từ trong sổ tay (Tatoeba, AI tạo hoặc người dùng tự nhập). */
 export interface SavedExample {
   ja: string
-  /** Câu dịch (tiếng Việt, hoặc tiếng Anh nếu chưa có) */
+  /** Câu dịch (tiếng Việt, hoặc tiếng Anh nếu chưa có; câu tự nhập có thể rỗng) */
   tr: string
-  src: 'tatoeba' | 'ai'
+  src: 'tatoeba' | 'ai' | 'import'
   /** Id câu Tatoeba (để ghi nguồn / mở câu gốc) */
   tid?: number
 }
@@ -150,7 +150,7 @@ function sanitizeExamples(v: unknown): SavedExample[] | undefined {
   const out: SavedExample[] = []
   for (const e of v) {
     if (!e || typeof e.ja !== 'string' || !e.ja.trim() || typeof e.tr !== 'string') continue
-    out.push({ ja: e.ja.slice(0, 300), tr: e.tr.slice(0, 500), src: e.src === 'ai' ? 'ai' : 'tatoeba', ...(Number.isInteger(e.tid) ? { tid: e.tid } : {}) })
+    out.push({ ja: e.ja.slice(0, 300), tr: e.tr.slice(0, 500), src: e.src === 'ai' || e.src === 'import' ? e.src : 'tatoeba', ...(Number.isInteger(e.tid) ? { tid: e.tid } : {}) })
   }
   return out.length ? out.slice(-MAX_SAVED_EXAMPLES) : undefined
 }
@@ -177,6 +177,32 @@ export function addItems(s: NotebookState, bookId: string, refs: readonly string
       lastUsed: bookId,
     },
     added: fresh.length,
+  }
+}
+
+/**
+ * Thêm nhiều mục kèm câu ví dụ (Nhập từ vựng): bỏ mục đã có trong sổ (giữ nguyên, không gắn thêm câu).
+ * Trả state mới và id các mục đã thêm.
+ */
+export function addEntries(
+  s: NotebookState,
+  bookId: string,
+  entries: readonly { ref: string; examples?: readonly SavedExample[] }[],
+  now: number,
+): { state: NotebookState; added: string[] } {
+  if (!s.books.some((b) => b.id === bookId)) return { state: s, added: [] }
+  const have = new Set((s.items[bookId] ?? []).map((it) => it.ref))
+  const fresh: NotebookItem[] = []
+  for (const e of entries) {
+    if (have.has(e.ref)) continue
+    have.add(e.ref)
+    const examples = sanitizeExamples(e.examples)
+    fresh.push({ ref: e.ref, addedAt: now, ...(examples ? { examples } : {}) })
+  }
+  if (!fresh.length) return { state: { ...s, lastUsed: bookId }, added: [] }
+  return {
+    state: { books: touch(s, bookId, now), items: { ...s.items, [bookId]: [...(s.items[bookId] ?? []), ...fresh] }, lastUsed: bookId },
+    added: fresh.map((it) => it.ref),
   }
 }
 
@@ -328,6 +354,12 @@ export const notebooks = {
   /** Thêm nhiều mục vào một sổ; trả số mục mới. */
   addMany(bookId: string, refs: readonly string[]): number {
     const r = addItems(cur(), bookId, refs, Date.now())
+    commit(r.state)
+    return r.added
+  },
+  /** Thêm nhiều mục kèm câu ví dụ; trả id các mục mới. */
+  addEntries(bookId: string, entries: readonly { ref: string; examples?: readonly SavedExample[] }[]): string[] {
+    const r = addEntries(cur(), bookId, entries, Date.now())
     commit(r.state)
     return r.added
   },
