@@ -29,5 +29,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
     timeout: 60_000,
+    // Đồng bộ trỏ tới Supabase giả (tests/sync.spec.ts chặn bằng route); biến tiến trình thắng .env.local.
+    env: { VITE_SUPABASE_URL: 'https://sync-mock.test', VITE_SUPABASE_ANON_KEY: 'sb_publishable_test' },
   },
 })

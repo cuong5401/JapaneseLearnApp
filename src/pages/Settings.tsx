@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { SrsSettingsSection } from '../components/SrsSettingsSection'
+import { SyncSection } from '../components/sync/SyncSection'
+import { SYNC_CONFIGURED } from '../lib/sync/config'
 import { Link } from 'react-router-dom'
 import { AboutSources } from '../components/AboutSources'
 import { PageHeader } from '../components/PageHeader'
@@ -197,6 +199,7 @@ export function Settings() {
         />
       </section>
       <SrsSettingsSection />
+      {SYNC_CONFIGURED && <SyncSection />}
       <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
         <h2 className="text-lg font-bold">{tr('settings.tienDoVaSao')}</h2>
         <p className="mt-1 text-sm text-muted">{tr('settings.xemTienDoXuat')}</p>

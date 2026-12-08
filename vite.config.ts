@@ -106,7 +106,8 @@ export default defineConfig(({ command, mode, isPreview }) => {
           // SDK Claude (~380 KB) chỉ cần khi chọn Claude trong Cài đặt AI: cũng không precache.
           // Thư viện xuất phiếu luyện viết (pdf-lib ~1,1 MB, docx ~240 KB) và font nhúng (.ttf, không nằm trong
           // globPatterns) chỉ tải khi bấm xuất, rồi cache (xem runtimeCaching) để lần sau xuất được khi offline.
-          globIgnores: ['404.html', 'data/**', 'assets/ref-patterns-*.js', 'assets/sdk-*.js', 'assets/pdf-*.js', 'assets/docx-*.js'],
+          // Thư viện Supabase (đồng bộ) chỉ tải khi máy đã bật đồng bộ: không precache.
+          globIgnores: ['404.html', 'data/**', 'assets/ref-patterns-*.js', 'assets/sdk-*.js', 'assets/pdf-*.js', 'assets/docx-*.js', 'assets/supabase-*.js'],
           navigateFallback: 'index.html',
           cleanupOutdatedCaches: true,
           runtimeCaching: [
@@ -146,7 +147,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
               // Mẫu nét vẽ tay và SDK Claude: tên file có hash nên dùng bản đã lưu là an toàn;
               // dùng được offline sau lần mở đầu (Hỏi AI thì vẫn cần mạng để gọi API).
               // Thư viện xuất phiếu (pdf, docx) và font nhúng (.ttf) cũng vậy.
-              urlPattern: ({ url }) => /\/assets\/((ref-patterns|sdk|pdf|docx)-[\w-]+\.js|[\w-]+\.ttf)$/.test(url.pathname),
+              urlPattern: ({ url }) => /\/assets\/((ref-patterns|sdk|pdf|docx|supabase)-[\w-]+\.js|[\w-]+\.ttf)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: {
                 cacheName: 'kotonoha-lazy-assets',

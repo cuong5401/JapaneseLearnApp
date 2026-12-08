@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import type { Grade } from '../types'
+import { dayStart } from './day'
 import { readJSON, writeJSON } from './storage'
 
 /**
@@ -86,11 +87,9 @@ export function mergeLogs(a: PackedLog, b: PackedLog): PackedLog {
   return pack(all)
 }
 
-/** Đầu ngày (0h giờ máy) của `now`. */
+/** Đầu ngày học (4:00 giờ máy, xem src/lib/day.ts) của `now`. */
 export function startOfDay(now: number): number {
-  const d = new Date(now)
-  d.setHours(0, 0, 0, 0)
-  return d.getTime()
+  return dayStart(now)
 }
 
 /** Số thẻ Mới đã học và số lượt ôn thẻ Ôn tập trong ngày của `now`. */

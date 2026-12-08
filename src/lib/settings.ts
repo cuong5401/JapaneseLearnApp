@@ -15,14 +15,15 @@ export function setLessonSize(size: LessonSize) {
   listeners.forEach((l) => l())
 }
 
+export const getLessonSize = () => lessonSize
+
+export function subscribeLessonSize(l: () => void) {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
+}
+
 export function useLessonSize(): LessonSize {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => {
-        listeners.delete(l)
-      }
-    },
-    () => lessonSize,
-  )
+  return useSyncExternalStore(subscribeLessonSize, getLessonSize)
 }

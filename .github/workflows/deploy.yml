@@ -36,6 +36,10 @@ jobs:
         env:
           # Bản đầy đủ (có ngữ pháp N4–N1). Mã mở khóa 4 số lấy từ secret; không có secret thì không hỏi mã.
           VITE_UNLOCK_CODE: ${{ secrets.VITE_UNLOCK_CODE }}
+          # Đồng bộ (Supabase): GitHub Actions Variables, không phải Secrets (publishable key là khóa công khai,
+          # quyền chỉ qua các hàm RPC của supabase/migrations/001_sync.sql). Không có thì ẩn tính năng đồng bộ.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
 
       - name: Không có chuỗi giống API key trong repo và dist
         run: npm run check:secrets

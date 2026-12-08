@@ -13,6 +13,8 @@ import { fixDuplicateBase } from './lib/basePath'
 import { initLocale, useLocale } from './i18n'
 import { loadManifest } from './lib/dataStore'
 import { PUBLIC_BUILD } from './lib/edition'
+import { SYNC_CONFIGURED } from './lib/sync/config'
+import { syncEnabledHere } from './lib/sync/state'
 // Bắt sự kiện beforeinstallprompt sớm, trước khi trang nào kịp render.
 import './lib/install'
 
@@ -97,12 +99,14 @@ function LocaleRoot() {
 }
 
 // Nạp từ điển của ngôn ngữ đã chọn trước khi render (chunk nhỏ, đã precache).
-void initLocale().then(() =>
+void initLocale().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <MotionConfig reducedMotion="user">
         <LocaleRoot />
       </MotionConfig>
     </StrictMode>,
-  ),
-)
+  )
+  // Đồng bộ chỉ nạp (và chỉ gọi Supabase) khi máy này đã bật đồng bộ.
+  if (SYNC_CONFIGURED && syncEnabledHere()) void import('./lib/sync/engine').then((m) => m.syncEngine().start())
+})

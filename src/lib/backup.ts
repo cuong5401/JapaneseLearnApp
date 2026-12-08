@@ -79,7 +79,8 @@ export function backupFileName(now = new Date()): string {
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 
-function toCard(id: string, v: unknown): SrsCard | null {
+/** Kiểm tra một thẻ FSRS (file nhập, dữ liệu đồng bộ); hỏng thì null. */
+export function toCard(id: string, v: unknown): SrsCard | null {
   if (!v || typeof v !== 'object') return null
   const c = v as Partial<SrsCard>
   const nums = [c.due, c.stability, c.difficulty, c.elapsed_days, c.scheduled_days, c.reps, c.lapses, c.learning_steps]

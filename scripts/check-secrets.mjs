@@ -12,6 +12,8 @@ const PATTERNS = [
   { name: 'Google / Gemini API key', re: /AIza[0-9A-Za-z_-]{35}/g },
   { name: 'Anthropic API key', re: /sk-ant-(?:api|admin)\d{2}-[0-9A-Za-z_-]{20,}/g },
   { name: 'Anthropic key (dạng khác)', re: /sk-ant-[0-9A-Za-z_-]{40,}/g },
+  // Supabase: publishable key (sb_publishable_…) được phép nằm trong bundle; secret key thì không bao giờ.
+  { name: 'Supabase secret key', re: /sb_secret_[0-9A-Za-z_-]{20,}/g },
 ]
 const SKIP = /\.(png|jpe?g|webp|ico|woff2?|xlsx|zip)$/i
 

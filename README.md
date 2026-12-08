@@ -47,7 +47,20 @@ Tiến độ lưu trong localStorage của từng trình duyệt. Ở trang **Ti
 - **Xuất tiến độ**: tải file `kotonoha-tien-do-YYYY-MM-DD.json`.
 - **Nhập tiến độ**: chọn file đó ở máy khác. Hai bên được gộp, mỗi thẻ giữ bản ôn gần nhất.
 
-Đồng bộ tự động (Supabase) để giai đoạn sau.
+### Đồng bộ tự động bằng mã (tùy chọn, Supabase)
+
+**Cài đặt → Đồng bộ giữa các thiết bị**: máy đầu tiên bấm **Bật đồng bộ** (tạo mã dạng `K7Q-9XM`, đưa dữ liệu lên), máy khác
+bấm **Nhập mã đồng bộ**. Sau đó chỉ phần thay đổi được gửi / tải, tự động. Dữ liệu được mã hóa (AES-GCM) trên máy trước khi gửi;
+mã gốc và khóa không bao giờ rời máy. API key AI, ngôn ngữ, giao diện sáng / tối không đồng bộ.
+
+Cài đặt một lần:
+1. Supabase Dashboard → **SQL Editor** → **New query** → dán toàn bộ [supabase/migrations/001_sync.sql](supabase/migrations/001_sync.sql)
+   → **Run** (chạy lại nhiều lần không lỗi; mỗi lần sửa file thì chạy lại).
+2. Supabase → **Project Settings → API Keys**: lấy Project URL và **publishable key** (`sb_publishable_…`, khóa công khai; không dùng
+   secret key).
+3. GitHub → **Settings → Secrets and variables → Actions → Variables**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+   (workflow đọc bằng `vars.*`). Máy dev: chép `.env.example` thành `.env.local` (không commit) và điền 2 biến.
+4. Không có 2 biến thì bản build ẩn hoàn toàn tính năng đồng bộ.
 
 ## Công nghệ
 
@@ -56,7 +69,7 @@ Tiến độ lưu trong localStorage của từng trình duyệt. Ở trang **Ti
 - React Router
 - [wanakana](https://github.com/WaniKani/WanaKana) để chuyển romaji ↔ kana khi chấm đáp án
 - Web Speech API (`ja-JP`) để đọc phát âm
-- Tiến độ lưu trong `localStorage` (sẽ chuyển sang Supabase ở giai đoạn sau)
+- Tiến độ lưu trong `localStorage`; đồng bộ tùy chọn giữa các máy qua Supabase (RPC, mã hóa đầu-cuối)
 - vite-plugin-pwa (Workbox) cho service worker và manifest
 
 ## Chức năng

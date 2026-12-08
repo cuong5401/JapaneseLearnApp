@@ -286,7 +286,15 @@ export function mergeNotebooks(current: NotebookState, incoming: NotebookState) 
  * (module này nạp trước khi main.tsx chờ initLocale()).
  */
 let loaded: NotebookState | null = null
-const cur = (): NotebookState => (loaded ??= sanitizeState(readJSON<unknown>('notebooks', null)) ?? initialState(Date.now()))
+function cur(): NotebookState {
+  if (loaded) return loaded
+  const saved = sanitizeState(readJSON<unknown>('notebooks', null))
+  if (saved) return (loaded = saved)
+  // Lưu ngay sổ mặc định vừa tạo: mỗi lần mở app không sinh lại sổ với thời gian mới (đồng bộ coi là "đã sửa").
+  loaded = initialState(Date.now())
+  writeJSON('notebooks', loaded)
+  return loaded
+}
 const listeners = new Set<() => void>()
 
 function commit(next: NotebookState) {

@@ -188,7 +188,8 @@
   file version 1 = SM-2 tự đổi sang FSRS khi nhập).
   `locale` (ngôn ngữ giao diện) cũng có trong file xuất.
   `ai-chats` (tối đa 10 cuộc, cuộc ghim không bị xóa), `ai-settings` (kể cả `explainLang`), `ai-dock`, `jla:theme` hiện **chưa** có
-  trong file xuất. Thêm loại dữ liệu học mới thì thêm vào `backup.ts` (kèm sanitize + test).
+  trong file xuất. Thêm loại dữ liệu học mới thì thêm vào `backup.ts` (kèm sanitize + test) **và** vào đồng bộ (`src/lib/sync/items.ts`).
+  `jla:sync:*` (mã, khóa, outbox) không bao giờ vào file xuất.
 - **Mỗi lần xong việc:** lint, build, test (unit + e2e liên quan), commit, push, kiểm tra workflow deploy xanh
   (không có `gh`: dùng `curl https://api.github.com/repos/cuong5401/JapaneseLearnApp/actions/runs`), rồi báo cáo:
   đã thay đổi gì, kết quả test, ảnh chụp (đường dẫn), điều người dùng cần tự làm.
@@ -254,6 +255,48 @@
 - Test: `customVocab.test.ts` (id, lưu, gộp, xuất/nhập, sổ tay nhiều mục, SRS với `u-…`), `ai/topic.test.ts` (mock: parse, trùng,
   romaji, Tìm thêm, JSON lỗi), `tests/topic-notebook.spec.ts` (390 / 1280px: chủ đề "Nhà hàng" → bỏ chọn 3 → lưu sổ mới → Học ngay;
   "Đã có trong sổ", Tìm thêm, nháp sau F5, tìm kiếm; chưa có key; JSON lỗi).
+
+## Đồng bộ giữa các thiết bị (tùy chọn, Supabase)
+
+- **Bật / tắt theo build**: `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (publishable key `sb_publishable_…`) đọc lúc build từ
+  **GitHub Actions Variables** (`vars.*`, không phải Secrets) trong `deploy.yml`, máy dev từ `.env.local` (không commit, `.env.example`
+  có tên biến). Thiếu biến → `SYNC_CONFIGURED = false` → ẩn hoàn toàn. Playwright dev đặt `https://sync-mock.test` (route mock).
+- **Tùy chọn từng máy**: chưa bật (không có `jla:sync:code`) thì không nạp engine, không gọi Supabase; `@supabase/supabase-js` chỉ
+  import động qua `src/lib/sync/supabase.ts` → chunk `assets/supabase-*.js`, **không precache** (globIgnores), CacheFirst khi dùng.
+  `main.tsx` nạp `lib/sync/engine` sau render chỉ khi máy đã bật. Test `tests/sync.spec.ts` kiểm tra không có request.
+- **Mã** (`src/lib/sync/code.ts`, `config.ts`): A–Z + 2–9 bỏ 0 O 1 I L (31 ký tự), `crypto.getRandomValues` + loại bỏ (không lệch),
+  hiển thị nhóm 3 `K7Q-9XM`, ô nhập tự viết hoa / gạch / dán được. `SYNC_CODE_LENGTH = 6`, `CODE_VERSIONS { 1: 6, 2: 12 }`,
+  `codeVersionOf(code)` nhận phiên bản theo độ dài; server lưu `code_version`. **Nâng lên 12 ký tự**: chỉ đổi `SYNC_CODE_LENGTH = 12`
+  (mã mới là v2, mã 6 ký tự cũ vẫn chạy vì salt PBKDF2 theo phiên bản của chính mã đó). Mã không vào file Xuất tiến độ.
+- **Khóa suy ra** (`crypto.ts`): PBKDF2-SHA256 600.000 vòng (salt `kotonoha-sync/v<phiên bản>`) → HKDF: `groupId` (hex 32, khóa dòng),
+  `authToken` (server chỉ lưu SHA-256), khóa AES-GCM (mã hóa từng mục, AAD = tên mục trên server), khóa HMAC (tên mục trên server =
+  HMAC(key gốc), server không thấy id thẻ). Khóa thô cache ở `jla:sync:keys`.
+- **Trạng thái máy** (ngoài `jla:v1:`, không vào backup): `jla:sync:code|keys|state {lastRev,lastSyncAt}|outbox {key:u}|meta {key:[hash,u]}`.
+- **Mục** (`items.ts`, thuần): `srs:<id>`, `log:<yyyy-mm-dd>[~n]` (≤ 800 lượt/mục), `nb:<bookId>` (sổ + mục + `pos`), `cw:<id>`, `aw:<id>`,
+  `gc:<id>`, `kana:<id>`, `set:srs`, `set:study`. **Không đồng bộ**: API key AI, `ai-settings` (kể cả `explainLang`), `ai-chats`,
+  `ai-dock`, locale, theme, `writing-options`, mã đồng bộ, cờ UI. Thêm loại dữ liệu học mới: thêm domain vào `items.ts`
+  (`collectDomain`, `sanitizeValue`, `applyChanges`) + `stores.ts` (`read/write/subscribe/clear`) + test.
+- **Theo dõi** (`engine.ts`): subscribe mọi store (`stores.ts`), gom 300ms, so `hashValue` từng mục với `meta` → đổi thì `meta[k] = [h, now]`
+  + outbox; mục biến mất → tombstone (trừ log: cắt MAX_LOGS không xóa ở máy khác). Lúc start diff toàn bộ một lần.
+- **Đẩy**: chờ `max(10s, lần trước + 30s)` (không reset khi có thay đổi mới), lô ≤ 500 mục / ~900 KB; xong bỏ khỏi outbox mục có `u`
+  không đổi. `sync_push` trả `{rev, prev}`: `prev === lastRev` → `lastRev = rev` (không tải lại mục của mình). Ẩn app / `pagehide` →
+  `fetch keepalive` ≤ 56 KB. **Kéo**: start, quay lại app, `online`, mỗi 5 phút, "Đồng bộ ngay": `sync_head` → rev > lastRev mới `sync_pull`.
+- **Gộp** (`decide`): log hợp không trùng; SRS giữ `last_review` mới hơn; còn lại `u` mới hơn thắng (bản máy mới hơn giữ lại + vào outbox);
+  tombstone xóa trừ khi bản máy mới hơn. Mục giải mã / kiểm tra lỗi: bỏ qua, `console.warn`, đếm `skipped`, không đụng dữ liệu.
+- **Nhập mã**: `check` (sync_head) → máy có dữ liệu (`hasLearningData`) thì `ConfirmDialog` + "Xuất tiến độ ra file trước"
+  (`downloadProgressFile`, `src/lib/exportProgress.ts`) → `join`: tải toàn bộ trước, rồi `stores.clear()` và ghi đè. Tải lỗi → không đổi gì.
+- **Ngày học bắt đầu 4:00** giờ máy (`src/lib/day.ts`: `dayStart`, `dayKey`): giới hạn thẻ mới / lượt ôn mỗi ngày, dự báo, log theo ngày.
+  Thời điểm lưu luôn là ms UTC.
+- **SQL** `supabase/migrations/001_sync.sql` (người dùng tự chạy trong SQL Editor, chạy lại được): bảng `sync_groups`, `sync_items`,
+  `sync_failures`; RLS bật, không policy, revoke anon/authenticated; RPC SECURITY DEFINER `sync_create|head|pull|push|delete_group`
+  (grant anon) trả jsonb, lỗi nghiệp vụ là `{error}` (**không RAISE**: rollback mất bản ghi thử sai); ≥ 20 sai / 10 phút / IP →
+  `rate_limited`. Giới hạn 500 mục / lần, 64 KB / mục, 10 MB / nhóm. `memoryServer.ts` mô phỏng cùng ngữ nghĩa (Vitest + Playwright);
+  sửa SQL thì sửa cả mock. Kiểm SQL nhanh bằng PGlite (`@electric-sql/pglite` + contrib pgcrypto, ngoài repo).
+- UI: `src/components/sync/SyncSection.tsx` (Cài đặt, sau Ôn tập), `SyncIcon` (trang Cá nhân dòng Cài đặt), trạng thái
+  `src/lib/sync/status.ts` (`useSyncStatus`, không nạp engine), khóa i18n `sync.*`.
+- Test: `src/lib/sync/sync.test.ts` (mã, khóa, mã hóa, outbox, pull theo rev, tombstone, xung đột SRS, log, join ghi đè, mục hỏng,
+  không gọi Supabase khi chưa bật, dữ liệu gửi không chứa mã / API key), `tests/sync.spec.ts` (2 context: A bật → B nhập mã ghi đè →
+  A ôn 3 thẻ → B chỉ tải 4 mục (3 thẻ + log ngày) → sổ tay thêm / xóa hai chiều; chưa bật thì không request).
 
 ## Ôn tập: FSRS (ts-fsrs 5.x)
 
@@ -435,6 +478,7 @@
 - Trang chủ (xem "Điều hướng và trang chủ"): chữ Hán ngẫu nhiên (không lặp 5 chữ gần nhất; 2 từ đi kèm, thiếu thì tra
   thêm Mazii khi có mạng; con số "x từ" và danh sách cùng một nguồn `mergeKanjiWords`), Ôn tập hôm nay, Học tiếp, lối tắt.
 - Cách đếm (助数詞): 49 trợ số từ có bảng + 58 trợ số từ khác, flashcard, quiz, thẻ ôn cho ô hay sai / bất quy tắc.
+- Đồng bộ tùy chọn giữa các máy bằng mã 6 ký tự (Supabase, mã hóa đầu-cuối, chỉ gửi phần thay đổi).
 - PWA (cài đặt, cập nhật, offline), Xuất/Nhập tiến độ, mã mở khóa 4 số (nếu build có `VITE_UNLOCK_CODE`).
 
 ## Lỗi đã gặp, không lặp lại

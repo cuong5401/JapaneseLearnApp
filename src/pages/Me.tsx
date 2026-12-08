@@ -10,6 +10,9 @@ import { useCards, useDueIds } from '../hooks/useProgress'
 import { THEME_LABEL, useTheme, type ThemeChoice } from '../hooks/useTheme'
 import { isMastered } from '../lib/srs'
 import { t as tr } from '../i18n'
+import { SyncIcon } from '../components/sync/SyncIcon'
+import { SYNC_CONFIGURED } from '../lib/sync/config'
+import { useSyncStatus } from '../lib/sync/status'
 
 const BOX = 'rounded-2xl border border-line bg-surface p-5'
 const ROW_LINK = '-mx-2 flex min-h-12 items-center gap-3 rounded-lg px-2 hover:bg-sunken'
@@ -52,6 +55,13 @@ function ProgressSummary() {
 
 const THEMES: ThemeChoice[] = ['system', 'light', 'dark']
 
+/** Đồng bộ đang bật: biểu tượng trạng thái nhỏ cạnh dòng Cài đặt. */
+function MeSyncIcon() {
+  const status = useSyncStatus()
+  if (!SYNC_CONFIGURED || status.phase === 'off') return null
+  return <SyncIcon status={status} />
+}
+
 /** /me: Tiến độ, Cài đặt, Hỏi AI, Giao diện, Cài app, Giới thiệu / nguồn dữ liệu. */
 export function Me() {
   const { choice, set } = useTheme()
@@ -67,7 +77,7 @@ export function Me() {
             <li>
               <Link to="/settings" className={ROW_LINK}>
                 <span>
-                  <span className="block font-medium">{tr('me.caiDatChung')}</span>
+                  <span className="flex items-center gap-2 font-medium">{tr('me.caiDatChung')}<MeSyncIcon /></span>
                   <span className="block text-sm text-muted">{tr('me.aiKeyModelTrinh')}</span>
                 </span>
                 <Chevron />

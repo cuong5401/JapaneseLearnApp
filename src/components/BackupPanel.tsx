@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useCards } from '../hooks/useProgress'
-import { backupFileName, createBackup, mergeCards, parseBackup, type Backup } from '../lib/backup'
+import { mergeCards, parseBackup, type Backup } from '../lib/backup'
+import { downloadProgressFile } from '../lib/exportProgress'
 import { kanaProgress, mergeKanaStats, useKanaStats } from '../lib/kanaProgress'
 import { aiWords, mergeAiWords } from '../lib/aiWords'
 import { customVocab, mergeCustomWords } from '../lib/customVocab'
@@ -9,7 +10,7 @@ import { mergeNotebooks, notebooks } from '../lib/notebooks'
 import { progress } from '../lib/progress'
 import { mergeLogs, reviewLog } from '../lib/reviewLog'
 import { srsSettings } from '../lib/srsSettings'
-import { setLessonSize, useLessonSize } from '../lib/settings'
+import { setLessonSize } from '../lib/settings'
 import { getLocale, setLocale, t } from '../i18n'
 import { showToast } from '../lib/toast'
 
@@ -19,7 +20,6 @@ type Notice = { tone: 'ok' | 'error'; text: string }
 /** Xuất tiến độ ra file .json và nhập lại ở máy khác (gộp, không ghi đè thẻ mới hơn). */
 export function BackupPanel() {
   const cards = useCards()
-  const lessonSize = useLessonSize()
   const kanaStats = useKanaStats()
   const fileRef = useRef<HTMLInputElement>(null)
   const [pending, setPending] = useState<Pending | null>(null)
@@ -28,15 +28,7 @@ export function BackupPanel() {
   const kanaTotal = Object.keys(kanaStats).length
 
   const exportFile = () => {
-    const blob = new Blob([JSON.stringify(createBackup(cards, lessonSize, kanaStats, new Date(), notebooks.getSnapshot(), grammarChecked.getSnapshot(), aiWords.getSnapshot(), { reviewLog: reviewLog.packed(), srsSettings: srsSettings.getSnapshot(), locale: getLocale(), customWords: customVocab.getSnapshot() }), null, 1)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = backupFileName()
-    document.body.append(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadProgressFile()
     setNotice({ tone: 'ok', text: t('backupPanel.daXuatTheMo', { total, v: kanaTotal ? t('backupPanel.andKana', { n: kanaTotal }) : '' }) })
   }
 
