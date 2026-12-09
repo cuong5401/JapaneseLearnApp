@@ -96,6 +96,12 @@ export const mock: AiProvider & { delay: number } = {
       }
       return
     }
+    if (last.includes('[kotonoha-translate-batch]')) {
+      // Dịch theo lô: một chuỗi cho mỗi dòng "n. câu" (đúng thứ tự, đúng số câu).
+      const n = (last.match(/^\d+\. /gm) ?? []).length
+      yield JSON.stringify(Array.from({ length: n }, (_, i) => `Bản dịch AI ${i + 1}.`))
+      return
+    }
     if (last.includes('[kotonoha-translate]')) {
       yield 'Bản dịch tiếng Việt (AI).'
       return

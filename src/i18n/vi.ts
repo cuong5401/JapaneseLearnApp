@@ -869,7 +869,7 @@ const vi = {
   "wordExamples.moLaiKhiCo": "Mở lại khi có mạng, hoặc thêm khóa AI trong Cài đặt để AI tạo câu.",
   "wordExamples.ngheCau": "Nghe câu: {ja}",
   "wordExamples.ngheGiongThatTatoeba": "Nghe (giọng thật, Tatoeba)",
-  "wordExamples.viDuKhac": "Ví dụ khác",
+  "wordExamples.viDuKhac": "Tìm ví dụ khác",
   "wordPage.bai": "{deckTitle}, Bài {lesson}",
   "wordPage.chiTietTu": "Chi tiết từ",
   "writing.chonItNhatMot": "Chọn ít nhất một chữ để xem trước",
@@ -1184,6 +1184,10 @@ const vi = {
   "vocabImport.moSoTay": "Mở sổ tay",
   "vocabImport.nhapTiep": "Nhập tiếp",
   "vocabImport.tenMacDinh": "Từ vựng nhập",
+  "exampleSentence.dichMay": "dịch máy",
+  "wordExamples.luuLamViDu": "Lưu làm ví dụ của thẻ",
+  "wordExamples.daLuuLamViDu": "Đã lưu làm ví dụ của thẻ",
+  "wordExamples.viDuCuaThe": "Ví dụ của thẻ",
 } as const
 
 export default vi

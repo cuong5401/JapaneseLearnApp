@@ -184,7 +184,7 @@
 - **API key AI** chỉ nằm trong localStorage của từng máy (`jla:ai-key:<provider>`); không có trong code, repo, log,
   file xuất tiến độ. Provider `mock` chỉ có ở bản dev (dùng cho test).
 - **Dữ liệu người dùng** (localStorage, `jla:v1:*`): `cards` (SRS FSRS), `review-log`, `srs-settings`, `lesson-size`,
-  `kana`, `notebooks`, `grammar-checked`, `ai-words`, `custom-words` ("Từ của tôi") → **có** trong Xuất/Nhập tiến độ (`src/lib/backup.ts`, version 2;
+  `kana`, `notebooks`, `grammar-checked`, `ai-words`, `custom-words` ("Từ của tôi"), `word-examples` (câu ví dụ của thẻ) → **có** trong Xuất/Nhập tiến độ (`src/lib/backup.ts`, version 2;
   file version 1 = SM-2 tự đổi sang FSRS khi nhập).
   `locale` (ngôn ngữ giao diện) cũng có trong file xuất.
   `ai-chats` (tối đa 10 cuộc, cuộc ghim không bị xóa), `ai-settings` (kể cả `explainLang`), `ai-dock`, `jla:theme` hiện **chưa** có
@@ -256,6 +256,29 @@
   romaji, Tìm thêm, JSON lỗi), `tests/topic-notebook.spec.ts` (390 / 1280px: chủ đề "Nhà hàng" → bỏ chọn 3 → lưu sổ mới → Học ngay;
   "Đã có trong sổ", Tìm thêm, nháp sau F5, tìm kiếm; chưa có key; JSON lỗi).
 
+## Ẩn cách đọc ở mặt trước thẻ + câu ví dụ tự tìm (`wordExamples`)
+
+- Mặt trước thẻ từ (`CardFaces` trong `VocabCardFaces.tsx`, dùng chung flashcard / sổ tay / Ôn tập) **không** có furigana, cách đọc,
+  Hán Việt (`WordHead showReading={false} showHanViet={false}`); từ toàn kana vẫn hiện kana. Mặt đang khuất có `inert` + `aria-hidden`
+  (cách đọc ở mặt sau không lộ qua trình đọc màn hình / Tab). Mặt sau giữ nguyên + 1 câu ví dụ (`ExampleSentence`).
+- Kho `src/lib/wordExamples.ts` (`jla:v1:word-examples`): mỗi từ 1 câu `{ ja, tr, trLang 'vi'|'en', trBy? 'source'|'gemini'|'mymemory',
+  src 'tatoeba'|'ai'|'import'|'user', tid?, at }`; có trong Xuất / Nhập (`backup.wordExamples`, gộp theo `at`) và đồng bộ (`wx:<id>`).
+- Thứ tự hiển thị (`pickExample`, `src/lib/exampleSource.ts`, hook `useWordExample`): câu người dùng chọn (`src 'user'`, nút "Lưu làm ví dụ
+  của thẻ" ở chi tiết từ, nhãn "Ví dụ của thẻ") → `example` của dữ liệu / "Từ của tôi" → câu đầu tiên đã lưu trong sổ tay → kho.
+- Hàng đợi `src/lib/exampleQueue.ts` (thuần, deps tiêm được) + `exampleQueueLive.ts` (singleton, nạp động sau render trong `main.tsx`):
+  `ensureExamples(ids)` chỉ nhận id từ vựng (`isVocabId`, `src/lib/wordLookup.ts`), bỏ từ đã có ví dụ / đang chờ / "không có" trong cache
+  IndexedDB còn hạn 30 ngày. 2 việc song song, chỉ khi online (chạy tiếp khi `online` / quay lại app), lỗi im lặng (thử lại sau 10 phút, tối
+  đa 5 lần). Hàng lưu ở `jla:example-queue` (ngoài `jla:v1:`: không xuất, không đồng bộ). Gọi khi: thêm từ vào sổ bằng mọi cách
+  (`notebooks.onItemsAdded`, phát trong `commit` cục bộ; `replace` do đồng bộ / nhập file **không** phát), thẻ hiện tại + 3 thẻ kế
+  (flashcard, Ôn tập: `usePrefetchExamples`), mở một sổ.
+- Dịch câu chỉ có tiếng Anh (`src/lib/examples/translate.ts`): (a) provider AI là **Gemini** có key (dev: cả mock) → lô ≤ 20 câu
+  (`[kotonoha-translate-batch]`), `trBy 'gemini'`; (b) không thì MyMemory `GET …/get?q=<câu>&langpair=ja|vi` (chỉ gửi câu, không email /
+  key), timeout 8 giây, ≤ 5.000 ký tự / ngày học đếm ở `jla:mymemory-quota` (không xuất), 429 / 403 → dừng tới hôm sau; (c) vẫn lỗi → giữ EN
+  (nhãn "EN"), thử lại hôm sau hoặc khi vừa có key Gemini. Bản dịch máy có nhãn "dịch máy"; câu Tatoeba có link "Tatoeba".
+- Test: `wordExamples.test.ts`, `exampleQueue.test.ts`, `sync.test.ts` (wx), `tests/word-examples.spec.ts` (mock Tatoeba / MyMemory / AI:
+  mặt trước không cách đọc ở sổ tay + Ôn tập, tìm kiếm → lưu sổ → câu tiếng Việt, MyMemory / AI dịch, "Lưu làm ví dụ", sổ AI, reload không
+  gọi mạng, mất mạng vẫn học).
+
 ## Nhập từ vựng (`/notebooks/import`)
 
 - Nút "Nhập từ vựng" ở trang Sổ tay. Màn soạn: khung "Hướng dẫn định dạng cho AI" (`FORMAT_INSTRUCTIONS` trong `src/lib/vocabImport.ts`,
@@ -290,7 +313,7 @@
   HMAC(key gốc), server không thấy id thẻ). Khóa thô cache ở `jla:sync:keys`.
 - **Trạng thái máy** (ngoài `jla:v1:`, không vào backup): `jla:sync:code|keys|state {lastRev,lastSyncAt}|outbox {key:u}|meta {key:[hash,u]}`.
 - **Mục** (`items.ts`, thuần): `srs:<id>`, `log:<yyyy-mm-dd>[~n]` (≤ 800 lượt/mục), `nb:<bookId>` (sổ + mục + `pos`), `cw:<id>`, `aw:<id>`,
-  `gc:<id>`, `kana:<id>`, `set:srs`, `set:study`. **Không đồng bộ**: API key AI, `ai-settings` (kể cả `explainLang`), `ai-chats`,
+  `gc:<id>`, `kana:<id>`, `wx:<id>` (câu ví dụ của thẻ), `set:srs`, `set:study`. **Không đồng bộ**: API key AI, `ai-settings` (kể cả `explainLang`), `ai-chats`,
   `ai-dock`, locale, theme, `writing-options`, mã đồng bộ, cờ UI. Thêm loại dữ liệu học mới: thêm domain vào `items.ts`
   (`collectDomain`, `sanitizeValue`, `applyChanges`) + `stores.ts` (`read/write/subscribe/clear`) + test.
 - **Theo dõi** (`engine.ts`): subscribe mọi store (`stores.ts`), gom 300ms, so `hashValue` từng mục với `meta` → đổi thì `meta[k] = [h, now]`
@@ -470,7 +493,7 @@
 - Thứ tự nét (KanjiVG): panel chi tiết chữ Hán / bộ thủ / kana (tự phát 1 lần), bảng vẽ tay ("Xem cách viết đúng"),
   phiếu Luyện viết. **Không** có ở mặt sau flashcard (đã bỏ; mặt sau giữ cỡ khung như mặt trước). Chạm khung để vẽ lại.
   Reduced motion: không tự phát.
-- Câu ví dụ trong chi tiết từ vựng: Tatoeba (dịch Việt / Anh, nghe, nguồn), "Ví dụ khác", lưu câu vào sổ tay;
+- Câu ví dụ trong chi tiết từ vựng: Tatoeba (dịch Việt / Anh, nghe, nguồn), "Tìm ví dụ khác", "Lưu làm ví dụ của thẻ", lưu câu vào sổ tay;
   fallback AI tạo câu khi có key.
 - Luyện kana: bảng chữ, flashcard (dùng chung `FlashcardSession` với `grader` ghi mức thuộc kana), gõ romaji,
   trắc nghiệm, nghe.

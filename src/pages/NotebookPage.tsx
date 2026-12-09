@@ -10,7 +10,10 @@ import { BookColor } from '../components/notebook/BookColor'
 import { ChoiceQuiz, type ChoiceQuizConfig } from '../components/study/ChoiceQuiz'
 import { FlashcardSession, type SessionLink } from '../components/study/FlashcardSession'
 import { entryFaces, entryLabel, sampleWordIds, type EntryCard } from '../components/study/faces'
+import { ExampleSentence } from '../components/ExampleSentence'
 import { useEntries, useKanjiIndex } from '../hooks/useData'
+import { usePrefetchExamples } from '../hooks/usePrefetchExamples'
+import { useWordExample } from '../hooks/useWordExample'
 import { useDetailStack } from '../hooks/useDetailStack'
 import { useCards } from '../hooks/useProgress'
 import { splitLessons } from '../lib/lessons'
@@ -118,6 +121,8 @@ function searchKeys(e: StudyEntry): { ja: string[]; vi: string[] } {
 function EntryRow({ card, onOpen, onRemove, examples }: { card: EntryCard; onOpen: () => void; onRemove: () => void; examples?: SavedExample[] }) {
   const { entry } = card
   const learned = Boolean(useCards()[card.id])
+  // Chưa lưu câu nào kèm từ trong sổ: hiện câu ví dụ của từ (dữ liệu / kho wordExamples) nếu có.
+  const fallback = useWordExample(entry.kind === 'word' ? entry.item : { id: card.id })
   const glyph =
     entry.kind === 'kanji'
       ? entry.item.kanji
@@ -199,6 +204,13 @@ function EntryRow({ card, onOpen, onRemove, examples }: { card: EntryCard; onOpe
           ))}
         </ul>
       )}
+      {!examples?.length && entry.kind === 'word' && fallback && (
+        <div className="basis-full pr-12 pb-2 pl-3" data-word-example>
+          <div className="border-l-2 border-cell-line pl-3">
+            <ExampleSentence ex={fallback} size="sm" speak={false} />
+          </div>
+        </div>
+      )}
     </li>
   )
 }
@@ -223,6 +235,8 @@ export function NotebookPage() {
   const refs = useMemo(() => (state.items[id] ?? []).map((it) => it.ref), [state.items, id])
   const { status, entries, error, retry } = useEntries(refs)
   const examplesOf = (ref: string) => (state.items[id] ?? []).find((it) => it.ref === ref)?.examples
+  // Mở sổ: tìm câu ví dụ cho các từ chưa có (hàng đợi tự bỏ từ đã có, tự giới hạn tốc độ).
+  usePrefetchExamples(refs)
   const stack = useDetailStack()
   const size = useLessonSize()
   const [filter, setFilter] = useState<Filter>('all')

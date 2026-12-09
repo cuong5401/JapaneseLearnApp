@@ -322,12 +322,30 @@ function cur(): NotebookState {
   return loaded
 }
 const listeners = new Set<() => void>()
+const addedListeners = new Set<(refs: string[]) => void>()
 
-function commit(next: NotebookState) {
+/** Ref có trong `next` mà chưa có ở `prev` (mục vừa thêm vào một sổ bất kỳ, không lặp). */
+export function addedRefs(prev: NotebookState, next: NotebookState): string[] {
+  const had = new Set(Object.values(prev.items).flatMap((list) => list.map((it) => it.ref)))
+  const out = new Set<string>()
+  for (const list of Object.values(next.items)) for (const it of list) if (!had.has(it.ref)) out.add(it.ref)
+  return [...out]
+}
+
+/**
+ * Ghi state. `local` = thay đổi do người dùng trên máy này (thêm từ…): báo `onItemsAdded` cho mục mới.
+ * `replace` (đồng bộ, nhập file) không báo: dữ liệu đó đã kèm câu ví dụ của máy kia.
+ */
+function commit(next: NotebookState, local = true) {
   if (next === loaded) return
+  const prev = loaded
   loaded = next
   writeJSON('notebooks', next)
   listeners.forEach((l) => l())
+  if (local && prev && addedListeners.size) {
+    const refs = addedRefs(prev, next)
+    if (refs.length) addedListeners.forEach((l) => l(refs))
+  }
 }
 
 const newId = () => `nb-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
@@ -377,7 +395,14 @@ export const notebooks = {
     commit(addExample(cur(), target.id, ref, ex, Date.now()))
     return target
   },
-  replace: (next: NotebookState) => commit(next),
+  replace: (next: NotebookState) => commit(next, false),
+  /** Báo khi người dùng thêm mục vào sổ (mọi cách: đánh dấu, lưu nhanh, sổ AI, nhập văn bản…). */
+  onItemsAdded(l: (refs: string[]) => void) {
+    addedListeners.add(l)
+    return () => {
+      addedListeners.delete(l)
+    }
+  },
 }
 
 export function useNotebooks(): NotebookState {

@@ -110,4 +110,6 @@ void initLocale().then(() => {
   )
   // Đồng bộ chỉ nạp (và chỉ gọi Supabase) khi máy này đã bật đồng bộ.
   if (SYNC_CONFIGURED && syncEnabledHere()) void import('./lib/sync/engine').then((m) => m.syncEngine().start())
+  // Hàng đợi tìm câu ví dụ: bắt sự kiện "thêm từ vào sổ tay", làm tiếp phần dở lần trước, dịch lại câu tiếng Anh.
+  void import('./lib/exampleQueueLive').then((m) => m.startExampleQueue())
 })

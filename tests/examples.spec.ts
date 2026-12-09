@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 
 /**
  * Câu ví dụ (Tatoeba, mock bằng page.route) trong chi tiết từ vựng: 2–3 câu, tô đậm từ, nguồn Tatoeba,
- * cache IndexedDB (mở lại không gọi mạng), "Ví dụ khác", lưu câu vào sổ tay, fallback AI / "Chưa tìm thấy", không CLS.
+ * cache IndexedDB (mở lại không gọi mạng), "Tìm ví dụ khác", lưu câu vào sổ tay, fallback AI / "Chưa tìm thấy", không CLS.
  */
 const WORD = '/word/n2-f05d7729' // 遺伝
 
@@ -66,13 +66,13 @@ test.describe('1280px', () => {
     expect(calls.length).toBe(before)
   })
 
-  test('"Ví dụ khác" đổi sang bộ câu tiếp theo; câu chỉ có tiếng Anh có nhãn EN', async ({ page }) => {
+  test('"Tìm ví dụ khác" đổi sang bộ câu tiếp theo; câu chỉ có tiếng Anh có nhãn EN', async ({ page }) => {
     await mockTatoeba(page)
     await page.goto(WORD)
     const items = block(page).locator('[data-example]')
     await expect(items).toHaveCount(3)
     const first = await items.evaluateAll((els) => els.map((e) => e.getAttribute('data-example')))
-    await block(page).getByRole('button', { name: 'Ví dụ khác' }).click()
+    await block(page).getByRole('button', { name: 'Tìm ví dụ khác' }).click()
     await expect.poll(() => items.evaluateAll((els) => els.map((e) => e.getAttribute('data-example')))).not.toEqual(first)
     await expect(block(page).locator('[data-example-en]').first()).toContainText('EN')
   })

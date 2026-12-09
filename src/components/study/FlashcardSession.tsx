@@ -23,6 +23,7 @@ import type { SrsCard, VocabItem } from '../../types'
 import { useDockQuiet } from '../../lib/ai/dock'
 import { useLeaveGuard, useStudySession } from '../../hooks/useStudySession'
 import { t } from '../../i18n'
+import { usePrefetchExamples } from '../../hooks/usePrefetchExamples'
 
 export interface SessionLink {
   to: string
@@ -298,6 +299,8 @@ export function FlashcardSession<T extends { id: string } = VocabItem>({
   const dirty = useRef(false)
 
   const done = pos >= queue.length
+  // Câu ví dụ cho thẻ hiện tại + 3 thẻ kế (hàng đợi tự bỏ mục không phải từ vựng / đã có ví dụ).
+  usePrefetchExamples(queue.slice(pos, pos + 4).map((x) => x.id))
   const known = Object.values(results).filter((r) => r === 'known').length
   const unknown = Object.values(results).filter((r) => r === 'unknown').length
 

@@ -870,7 +870,7 @@ const ja: Dict = {
   "wordExamples.moLaiKhiCo": "ネットワークにつながったら開き直すか、設定で AI キーを追加すると AI が例文を作ります。",
   "wordExamples.ngheCau": "例文を聞く：{ja}",
   "wordExamples.ngheGiongThatTatoeba": "聞く（肉声、Tatoeba）",
-  "wordExamples.viDuKhac": "ほかの例文",
+  "wordExamples.viDuKhac": "ほかの例文を探す",
   "wordPage.bai": "{deckTitle}、第{lesson}課",
   "wordPage.chiTietTu": "語の詳細",
   "writing.chonItNhatMot": "プレビューするには字を 1 つ以上選んでください",
@@ -1185,6 +1185,10 @@ const ja: Dict = {
   "vocabImport.moSoTay": "ノートを開く",
   "vocabImport.nhapTiep": "続けてインポート",
   "vocabImport.tenMacDinh": "インポートした単語",
+  "exampleSentence.dichMay": "機械翻訳",
+  "wordExamples.luuLamViDu": "カードの例文にする",
+  "wordExamples.daLuuLamViDu": "カードの例文にしました",
+  "wordExamples.viDuCuaThe": "カードの例文",
 }
 
 export default ja

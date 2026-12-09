@@ -8,6 +8,7 @@ import { progress } from './progress'
 import { reviewLog } from './reviewLog'
 import { getLessonSize } from './settings'
 import { srsSettings } from './srsSettings'
+import { wordExamples } from './wordExamples'
 import { getLocale } from '../i18n'
 
 /** Tải file .json tiến độ hiện tại (Xuất tiến độ; nút "Xuất tiến độ ra file trước" khi nhập mã đồng bộ). Trả số thẻ / kana. */
@@ -19,6 +20,7 @@ export function downloadProgressFile(): { total: number; kana: number } {
     srsSettings: srsSettings.getSnapshot(),
     locale: getLocale(),
     customWords: customVocab.getSnapshot(),
+    wordExamples: wordExamples.getSnapshot(),
   })
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' }))
   const a = document.createElement('a')

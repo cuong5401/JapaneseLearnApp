@@ -8,7 +8,7 @@ import { CODE_ALPHABET, formatCode, generateCode, maskCode, normalizeCode } from
 import { codeVersionOf, CODE_VERSIONS, currentCodeVersion, SYNC_CODE_LENGTH } from './config'
 import { decryptItem, deriveStoredKeys, encryptItem, importKeys, serverKey } from './crypto'
 import { createSyncEngine } from './engine'
-import { applyChanges, collectAll, decide, type LearningSnapshot } from './items'
+import { applyChanges, collectAll, decide, sanitizeValue, type LearningSnapshot } from './items'
 import { createMemoryServer, LIMITS } from './memoryServer'
 import { syncStorage, type KV } from './state'
 import type { StoreBridge } from './stores'
@@ -28,6 +28,7 @@ const empty = (): LearningSnapshot => ({
   ai: {},
   checked: {},
   kana: {},
+  examples: {},
   srsSettings: SRS_DEFAULTS,
   lessonSize: 20,
 })
@@ -251,6 +252,45 @@ describe('engine (mock RPC)', () => {
     await B.engine.pull()
     expect(Object.keys(B.stores.snap.cards)).toEqual(['a'])
     expect(B.stores.snap.notebooks.books.map((b) => b.id)).toEqual(['default'])
+  })
+
+  it('câu ví dụ (wx:): A lưu → B nhận; sửa / xóa ở B → A theo; mục hỏng bị bỏ', async () => {
+    const server = createMemoryServer()
+    const clock = { t: 1_000_000 }
+    const A = device(server, {}, clock)
+    const code = await A.engine.enable()
+    const B = device(server, {}, clock)
+    const ok = await B.engine.check(code)
+    if (!ok.ok) throw new Error()
+    await B.engine.join(code, ok.stored)
+
+    clock.t += 1000
+    const ex = { ja: '水を飲みます。', tr: 'Tôi uống nước.', trLang: 'vi' as const, trBy: 'source' as const, src: 'tatoeba' as const, tid: 123, at: clock.t }
+    A.stores.set({ examples: { 'n5-e3d391e7': ex } })
+    A.engine.track()
+    const pushed = server.calls.length
+    await A.engine.push()
+    expect(server.calls.slice(pushed).filter((c) => c.fn === 'sync_push').reduce((n, c) => n + c.items, 0)).toBe(1)
+    await B.engine.pull()
+    expect(B.stores.snap.examples['n5-e3d391e7']).toEqual(ex)
+
+    clock.t += 1000
+    B.stores.set({ examples: { 'n5-e3d391e7': { ...ex, tr: 'Uống nước.', src: 'user', at: clock.t } } })
+    B.engine.track()
+    await B.engine.push()
+    await A.engine.pull()
+    expect(A.stores.snap.examples['n5-e3d391e7']).toMatchObject({ tr: 'Uống nước.', src: 'user' })
+
+    clock.t += 1000
+    B.stores.set({ examples: {} })
+    B.engine.track()
+    await B.engine.push()
+    await A.engine.pull()
+    expect(A.stores.snap.examples).toEqual({})
+
+    expect(sanitizeValue('wx:n5-e3d391e7', { ja: '' })).toBeNull()
+    expect(sanitizeValue('wx:khong-hop-le', ex)).toBeNull()
+    expect(sanitizeValue('wx:n5-e3d391e7', { ...ex, src: 'lạ', trLang: 'fr' })).toMatchObject({ src: 'tatoeba', trLang: 'en' })
   })
 
   it('xung đột SRS: giữ thẻ ôn gần nhất ở cả hai máy; mục trong outbox mới hơn thắng bản server cũ', async () => {

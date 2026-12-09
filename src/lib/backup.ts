@@ -9,6 +9,7 @@ import { cardsToFsrs, migrateCards, migrateNotebooks } from './migrations'
 import { sanitizeLog, type PackedLog } from './reviewLog'
 import { sanitizeSrsSettings, type SrsSettings } from './srsSettings'
 import { isLocale, t, type Locale } from '../i18n'
+import { sanitizeWordExamples, type WordExample } from './wordExamples'
 
 /**
  * Xuất / nhập tiến độ ra file .json để chuyển giữa các máy (máy tính ↔ điện thoại).
@@ -38,6 +39,8 @@ export interface Backup {
   aiWords?: Record<string, AiWordItem>
   /** Kho "Từ của tôi" (u-…): từ tự thêm / AI tạo theo chủ đề, để sổ tay và thẻ ôn u-… còn dữ liệu ở máy khác. */
   customWords?: Record<string, CustomWord>
+  /** Câu ví dụ của từ (kho wordExamples: tự tìm trên mạng / "Lưu làm ví dụ") */
+  wordExamples?: Record<string, WordExample>
   /** 'kangxi': id bộ thủ rd-NNN theo số Khang Hy. File cũ không có field này -> đổi id khi nhập. */
   radicalIds?: 'kangxi'
   /** Ngôn ngữ giao diện (vi / ja) */
@@ -52,7 +55,13 @@ export function createBackup(
   notebooks?: NotebookState,
   grammarChecked?: CheckedMap,
   aiWords?: Record<string, AiWordItem>,
-  extra: { reviewLog?: PackedLog; srsSettings?: SrsSettings; locale?: Locale; customWords?: Record<string, CustomWord> } = {},
+  extra: {
+    reviewLog?: PackedLog
+    srsSettings?: SrsSettings
+    locale?: Locale
+    customWords?: Record<string, CustomWord>
+    wordExamples?: Record<string, WordExample>
+  } = {},
 ): Backup {
   return {
     app: 'kotonoha',
@@ -65,6 +74,7 @@ export function createBackup(
     grammarChecked,
     aiWords,
     customWords: extra.customWords,
+    wordExamples: extra.wordExamples,
     radicalIds: 'kangxi',
     reviewLog: extra.reviewLog,
     srsSettings: extra.srsSettings,
@@ -166,6 +176,7 @@ export function parseBackup(text: string): ParseResult {
       grammarChecked: sanitizeChecked(b.grammarChecked) ?? undefined,
       aiWords: sanitizeAiWords(b.aiWords) ?? undefined,
       customWords: sanitizeCustomWords(b.customWords) ?? undefined,
+      wordExamples: sanitizeWordExamples(b.wordExamples) ?? undefined,
       locale: isLocale(b.locale) ? b.locale : undefined,
     },
   }

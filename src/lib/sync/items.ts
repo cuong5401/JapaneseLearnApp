@@ -9,12 +9,13 @@ import { sanitizeState, type Notebook, type NotebookItem, type NotebookState } f
 import { mergeLogs, pack, sanitizeLog, unpack, type ReviewEntry } from '../reviewLog'
 import { sanitizeSrsSettings, type SrsSettings } from '../srsSettings'
 import type { CheckedMap } from '../grammarChecked'
+import { isExampleId, sanitizeWordExample, type WordExample } from '../wordExamples'
 
 /**
  * Chia dữ liệu học thành MỤC (key) để đồng bộ phần thay đổi (thuần, không đụng store):
  *   srs:<id> thẻ FSRS · log:<yyyy-mm-dd>[~n] lịch sử ôn theo ngày học (4:00) · nb:<id> một sổ tay (kèm mục, thứ tự)
  *   cw:<id> "Từ của tôi" · aw:<id> từ Hỏi AI gợi ý · gc:<id> mẫu ngữ pháp đã kiểm tra · kana:<id> mức thuộc kana
- *   set:srs cài đặt ôn tập · set:study cỡ bài.
+ *   wx:<id> câu ví dụ của từ (kho wordExamples) · set:srs cài đặt ôn tập · set:study cỡ bài.
  * KHÔNG đồng bộ: API key AI, cài đặt AI (kể cả ngôn ngữ giải thích), lịch sử chat, ngôn ngữ giao diện, sáng / tối,
  * tùy chọn phiếu luyện viết, mã đồng bộ (mỗi máy giữ riêng).
  */
@@ -28,10 +29,11 @@ export interface LearningSnapshot {
   kana: Record<string, KanaStat>
   srsSettings: SrsSettings
   lessonSize: LessonSize
+  examples: Record<string, WordExample>
 }
 
-export type Domain = 'srs' | 'log' | 'nb' | 'cw' | 'aw' | 'gc' | 'kana' | 'set'
-export const DOMAINS: readonly Domain[] = ['srs', 'log', 'nb', 'cw', 'aw', 'gc', 'kana', 'set']
+export type Domain = 'srs' | 'log' | 'nb' | 'cw' | 'aw' | 'gc' | 'kana' | 'wx' | 'set'
+export const DOMAINS: readonly Domain[] = ['srs', 'log', 'nb', 'cw', 'aw', 'gc', 'kana', 'wx', 'set']
 
 export const domainOf = (key: string): Domain | null => {
   const d = key.slice(0, key.indexOf(':')) as Domain
@@ -96,6 +98,9 @@ export function collectDomain(d: Domain, s: LearningSnapshot): Map<string, unkno
     case 'kana':
       for (const [id, st] of Object.entries(s.kana)) m.set(`kana:${id}`, st)
       return m
+    case 'wx':
+      for (const [id, ex] of Object.entries(s.examples)) m.set(`wx:${id}`, ex)
+      return m
     case 'set':
       m.set('set:srs', s.srsSettings)
       m.set('set:study', { lessonSize: s.lessonSize })
@@ -148,6 +153,8 @@ export function sanitizeValue(key: string, v: unknown): unknown {
       return /^gn\d-[0-9a-f]{8}$/.test(id) && typeof v === 'number' && Number.isFinite(v) ? v : null
     case 'kana':
       return isKanaStat(v) ? { right: v.right, wrong: v.wrong, streak: v.streak, last: v.last } : null
+    case 'wx':
+      return isExampleId(id) ? sanitizeWordExample(v) : null
     case 'set':
       if (id === 'srs') return v && typeof v === 'object' ? sanitizeSrsSettings(v) : null
       if (id === 'study') {
@@ -239,6 +246,9 @@ export function applyChanges(s: LearningSnapshot, changes: readonly Change[]): P
         break
       case 'kana':
         out.kana = mapApply(s.kana, list)
+        break
+      case 'wx':
+        out.examples = mapApply(s.examples, list)
         break
       case 'log': {
         let packed = pack(s.log)

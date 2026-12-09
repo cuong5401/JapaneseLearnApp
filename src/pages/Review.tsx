@@ -22,6 +22,7 @@ import { ResumePrompt } from '../components/study/ResumePrompt'
 import { useLeaveGuard, useStudySession } from '../hooks/useStudySession'
 import { formatDateTime, t as tr } from '../i18n'
 import { tRich } from '../i18n/rich'
+import { usePrefetchExamples } from '../hooks/usePrefetchExamples'
 
 /** 4 mức chấm FSRS: Quên (Again) / Khó (Hard) / Nhớ (Good) / Dễ (Easy), phím 1–4. */
 const GRADES: { q: Grade; label: string; cls: string }[] = [
@@ -143,6 +144,8 @@ export function Review() {
   const leaveGuard = useLeaveGuard(turn >= 3 && Boolean(queue?.length), { answered: turn, total: turn + (queue?.length ?? 0), unit: 'card' })
 
   const id = queue?.[0]
+  // Câu ví dụ cho thẻ hiện tại + 3 thẻ kế.
+  usePrefetchExamples(queue?.slice(0, 4) ?? [])
   const entry = id ? lookup.entries.get(id) : undefined
   const card = id ? cards[id] : undefined
 

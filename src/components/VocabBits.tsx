@@ -9,19 +9,24 @@ export function HanViet({ text, className = '' }: { text?: string; className?: s
   return <span className={`block text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-ai ${className}`}>{text}</span>
 }
 
-/** Chữ Nhật kèm cách đọc phía trên (khi khác chữ viết) và Hán Việt phía dưới. */
+/**
+ * Chữ Nhật kèm cách đọc phía trên (khi khác chữ viết) và Hán Việt phía dưới.
+ * `showReading={false}`: không hiện cách đọc (mặt trước flashcard); từ chỉ có kana thì chữ chính vẫn là kana.
+ */
 export function WordHead({
   item,
   className,
   align = 'center',
   showHanViet = true,
+  showReading: readingOn = true,
 }: {
   item: VocabItem
   className: string
   align?: 'center' | 'left'
   showHanViet?: boolean
+  showReading?: boolean
 }) {
-  const showReading = item.reading && item.reading !== item.word
+  const showReading = readingOn && item.reading && item.reading !== item.word
   return (
     <div className={`min-w-0 ${align === 'left' ? 'text-left' : 'text-center'}`}>
       {showReading && (

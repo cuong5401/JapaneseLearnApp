@@ -13,6 +13,7 @@ import { srsSettings } from '../lib/srsSettings'
 import { setLessonSize } from '../lib/settings'
 import { getLocale, setLocale, t } from '../i18n'
 import { showToast } from '../lib/toast'
+import { mergeWordExamples, wordExamples } from '../lib/wordExamples'
 
 type Pending = { name: string; backup: Backup; skipped: number; added: number; updated: number; kana: number; notes: number }
 type Notice = { tone: 'ok' | 'error'; text: string }
@@ -58,7 +59,8 @@ export function BackupPanel() {
         (nb ? nb.addedBooks + nb.addedItems : 0) +
         gc.added +
         mergeAiWords(aiWords.getSnapshot(), r.backup.aiWords ?? {}).added +
-        mergeCustomWords(customVocab.getSnapshot(), r.backup.customWords ?? {}).added,
+        mergeCustomWords(customVocab.getSnapshot(), r.backup.customWords ?? {}).added +
+        mergeWordExamples(wordExamples.getSnapshot(), r.backup.wordExamples ?? {}).added,
     })
   }
 
@@ -77,6 +79,8 @@ export function BackupPanel() {
     if (aw.added) aiWords.replace(aw.map)
     const cw = mergeCustomWords(customVocab.getSnapshot(), pending.backup.customWords ?? {})
     if (cw.added + cw.updated) customVocab.replace(cw.map)
+    const wx = mergeWordExamples(wordExamples.getSnapshot(), pending.backup.wordExamples ?? {})
+    if (wx.added + wx.updated) wordExamples.replace(wx.map)
     if (pending.backup.lessonSize) setLessonSize(pending.backup.lessonSize)
     if (pending.backup.reviewLog) reviewLog.replace(mergeLogs(reviewLog.packed(), pending.backup.reviewLog))
     if (pending.backup.srsSettings) srsSettings.replace(pending.backup.srsSettings)

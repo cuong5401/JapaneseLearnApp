@@ -7,6 +7,7 @@ import { progress } from '../progress'
 import { emptyLog, pack, reviewLog } from '../reviewLog'
 import { getLessonSize, setLessonSize, subscribeLessonSize } from '../settings'
 import { SRS_DEFAULTS, srsSettings } from '../srsSettings'
+import { wordExamples } from '../wordExamples'
 import type { Domain, LearningSnapshot } from './items'
 
 /** Cầu nối giữa đồng bộ và các store dữ liệu học (tiêm bản giả trong test). */
@@ -30,6 +31,7 @@ export function readLearning(): LearningSnapshot {
     kana: kanaProgress.getSnapshot(),
     srsSettings: srsSettings.getSnapshot(),
     lessonSize: getLessonSize(),
+    examples: wordExamples.getSnapshot(),
   }
 }
 
@@ -40,7 +42,7 @@ export function hasLearningData(s: LearningSnapshot = readLearning()): boolean {
     s.log.length > 0 ||
     Object.values(s.notebooks.items).some((list) => list.length > 0) ||
     s.notebooks.books.length > 1 ||
-    Object.keys(s.custom).length + Object.keys(s.ai).length + Object.keys(s.checked).length + Object.keys(s.kana).length > 0
+    Object.keys(s.custom).length + Object.keys(s.ai).length + Object.keys(s.checked).length + Object.keys(s.kana).length + Object.keys(s.examples).length > 0
   )
 }
 
@@ -54,6 +56,7 @@ export const liveStores: StoreBridge = {
     if (p.ai) aiWords.replace(p.ai)
     if (p.checked) grammarChecked.replace(p.checked)
     if (p.kana) kanaProgress.replace(p.kana)
+    if (p.examples) wordExamples.replace(p.examples)
     if (p.srsSettings) srsSettings.replace(p.srsSettings)
     if (p.lessonSize && p.lessonSize !== getLessonSize()) setLessonSize(p.lessonSize)
   },
@@ -66,6 +69,7 @@ export const liveStores: StoreBridge = {
       aiWords.subscribe(() => cb('aw')),
       grammarChecked.subscribe(() => cb('gc')),
       kanaProgress.subscribe(() => cb('kana')),
+      wordExamples.subscribe(() => cb('wx')),
       srsSettings.subscribe(() => cb('set')),
       subscribeLessonSize(() => cb('set')),
     ]
@@ -75,6 +79,7 @@ export const liveStores: StoreBridge = {
     progress.importCards({})
     reviewLog.replace(emptyLog())
     kanaProgress.replace({})
+    wordExamples.replace({})
     notebooks.replace({ ...initialState(Date.now()) })
     grammarChecked.replace({})
     aiWords.replace({})

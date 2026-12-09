@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useWordExample } from '../../hooks/useWordExample'
 import { useWordExamples } from '../../hooks/useWordExamples'
 import { useAiSettings } from '../../lib/ai/settings'
 import { audioUrl, highlight, sentenceUrl, type ExampleItem, type SearchTerms } from '../../lib/examples/tatoeba'
 import { notebooks } from '../../lib/notebooks'
+import { useWordExampleMap, wordExamples, type WordExample } from '../../lib/wordExamples'
 import { speak, speechSupported } from '../../lib/speech'
 import { showToast } from '../../lib/toast'
 import type { VocabItem } from '../../types'
@@ -35,9 +37,41 @@ function IconButton({ label, onClick, children, title }: { label: string; onClic
   )
 }
 
-function Sentence({ it, terms, wordId, canTranslate, onTranslate }: { it: ExampleItem; terms: SearchTerms; wordId: string; canTranslate: boolean; onTranslate: () => Promise<void> }) {
+function Sentence({
+  it: raw,
+  terms,
+  wordId,
+  canTranslate,
+  onTranslate,
+  isCardExample,
+  stored,
+}: {
+  it: ExampleItem
+  terms: SearchTerms
+  wordId: string
+  canTranslate: boolean
+  onTranslate: () => Promise<void>
+  /** Câu này đang là ví dụ của thẻ (mặt sau flashcard) */
+  isCardExample: boolean
+  /** Câu ví dụ của từ trong kho wordExamples (dùng bản dịch máy đã có nếu cùng câu) */
+  stored?: WordExample
+}) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  // Câu chỉ có tiếng Anh mà hàng đợi đã dịch máy sang tiếng Việt: hiện bản tiếng Việt đó.
+  const machine = !raw.vi && stored && stored.ja === raw.ja && stored.trLang === 'vi' && stored.trBy && stored.trBy !== 'source' ? stored.tr : null
+  const it: ExampleItem = machine ? { ...raw, vi: machine, viByAi: true } : raw
+  const useAsExample = () => {
+    wordExamples.set(wordId, {
+      ja: it.ja,
+      tr: it.vi ?? it.en ?? '',
+      trLang: it.vi ? 'vi' : 'en',
+      ...(it.vi ? { trBy: it.viByAi ? (machine ? stored!.trBy : 'gemini') : 'source' } : {}),
+      src: 'user',
+      ...(it.tid ? { tid: it.tid } : {}),
+    })
+    showToast(t('wordExamples.daLuuLamViDu'))
+  }
   const save = () => {
     const book = notebooks.saveExample(wordId, { ja: it.ja, tr: it.vi ?? it.en ?? '', src: it.src, ...(it.tid ? { tid: it.tid } : {}) })
     showToast(t('wordExamples.daLuuCauVao', { name: book.name }))
@@ -70,7 +104,7 @@ function Sentence({ it, terms, wordId, canTranslate, onTranslate }: { it: Exampl
         {it.vi ? (
           <p className="mt-0.5 text-sm text-muted" data-example-vi>
             {it.vi}
-            {it.viByAi && <span className="ml-1.5 text-xs">{t('wordExamples.aiDich')}</span>}
+            {it.viByAi && <span className="ml-1.5 text-xs">{machine ? t('exampleSentence.dichMay') : t('wordExamples.aiDich')}</span>}
           </p>
         ) : it.en ? (
           <p className="mt-0.5 text-sm text-muted" data-example-en>
@@ -84,6 +118,11 @@ function Sentence({ it, terms, wordId, canTranslate, onTranslate }: { it: Exampl
           </p>
         ) : null}
         <p className="mt-1 text-xs text-muted">
+          {isCardExample && (
+            <span className="mr-1.5 rounded bg-matsu-soft px-1.5 py-0.5 font-semibold text-matsu" data-card-example-badge>
+              {t('wordExamples.viDuCuaThe')}
+            </span>
+          )}
           {it.src === 'ai' ? (
             <span className="rounded bg-kihada-soft px-1.5 py-0.5 font-semibold text-ink" data-example-ai>{t('wordExamples.aiTao')}</span>
           ) : (
@@ -101,15 +140,23 @@ it.owner ? `, ${it.owner}` : ''}${it.audioBy ? t('wordExamples.amThanh', { audio
           )}
         </p>
       </div>
-      {(it.audioId || speechSupported) && (
-        <IconButton label={t('wordExamples.ngheCau', { ja: it.ja })} title={it.audioId ? t('wordExamples.ngheGiongThatTatoeba') : t('common.listen')} onClick={() => play(it)}>
-          <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      {/* Lưới 2 cột: thêm nút không làm cột chữ hẹp lại (khối giữ chỗ 3 câu không đổi chiều cao). */}
+      <div className="grid shrink-0 grid-cols-2 gap-1">
+        {(it.audioId || speechSupported) && (
+          <IconButton label={t('wordExamples.ngheCau', { ja: it.ja })} title={it.audioId ? t('wordExamples.ngheGiongThatTatoeba') : t('common.listen')} onClick={() => play(it)}>
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+            <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          </IconButton>
+        )}
+        <IconButton label={t('wordExamples.luuCauVaoSo')} onClick={save}>
+          <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z" />
         </IconButton>
-      )}
-      <IconButton label={t('wordExamples.luuCauVaoSo')} onClick={save}>
-        <path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1Z" />
-      </IconButton>
+        {!isCardExample && (
+          <IconButton label={t('wordExamples.luuLamViDu')} onClick={useAsExample}>
+            <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" />
+          </IconButton>
+        )}
+      </div>
     </li>
   )
 }
@@ -122,6 +169,8 @@ it.owner ? `, ${it.owner}` : ''}${it.audioBy ? t('wordExamples.amThanh', { audio
 export function WordExamples({ item }: { item: VocabItem }) {
   const { state, shown, terms, more, translate } = useWordExamples(item)
   const ai = useAiSettings()
+  const current = useWordExample(item)
+  const stored = useWordExampleMap()[item.id]
   if (state.status === 'offline') return null
   const canMore = state.status === 'ready' && (state.entry.items.length > 3 || state.entry.next !== null)
   return (
@@ -151,7 +200,16 @@ export function WordExamples({ item }: { item: VocabItem }) {
           </li>
         )}
         {shown.map((it) => (
-          <Sentence key={it.key} it={it} terms={terms} wordId={item.id} canTranslate={ai.hasKey} onTranslate={() => translate(it.key)} />
+          <Sentence
+            key={it.key}
+            it={it}
+            terms={terms}
+            wordId={item.id}
+            canTranslate={ai.hasKey}
+            onTranslate={() => translate(it.key)}
+            isCardExample={current?.ja === it.ja}
+            stored={stored}
+          />
         ))}
       </ul>
     </section>
