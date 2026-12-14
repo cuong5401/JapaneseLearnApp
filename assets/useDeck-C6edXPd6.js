@@ -1,0 +1,1 @@
+import{m as e}from"./chunk-6KYCQHYJ-DStxqD9m.js";import{n as t,r as n}from"./types-BGEArrAj.js";function r(){let{deck:r,category:i}=e();return r&&n.includes(r)?{kind:`vocab`,key:r}:i&&t.includes(i)?{kind:`terms`,category:i}:null}export{r as t};

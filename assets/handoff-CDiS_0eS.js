@@ -1,0 +1,1 @@
+var e=(e,t)=>`/ai?mode=${e}&q=${encodeURIComponent(t)}`,t=`jla:ai-handoff`;function n(e){try{sessionStorage.setItem(t,JSON.stringify(e))}catch{}}function r(){try{let e=sessionStorage.getItem(t);return sessionStorage.removeItem(t),e?JSON.parse(e):null}catch{return null}}export{n,r,e as t};

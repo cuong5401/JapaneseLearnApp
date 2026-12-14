@@ -1,0 +1,1 @@
+import{n as e}from"./day-DdPvPRXR.js";var t=864e5;function n(n,r,i=7){let a=new Date(e(r)),o=Array.from({length:i},()=>0);for(let e of n){let n=Math.max(0,Math.floor((e.due-a.getTime())/t));n<i&&o[n]++}return o}export{n as t};

@@ -1,0 +1,1 @@
+import{Mn as e}from"./index-CBWcikYz.js";var t=t=>({mode:`lookup`,label:t.word,text:e().word(t)}),n=(t,n)=>({mode:`lookup`,label:t,text:e().kanji(t,n)}),r=t=>({mode:`lookup`,label:t.counter,text:e().counter(t)}),i=t=>({mode:`grammar`,label:t.title,text:e().grammar(t)});export{t as i,i as n,n as r,r as t};

@@ -1,0 +1,1 @@
+var e=`jla:v1:`;function t(t,n){try{let r=localStorage.getItem(e+t);return r?JSON.parse(r):n}catch{return n}}function n(t,n){try{localStorage.setItem(e+t,JSON.stringify(n))}catch{}}var r={load:()=>t(`cards`,{}),save:e=>n(`cards`,e)};export{t as n,n as r,r as t};

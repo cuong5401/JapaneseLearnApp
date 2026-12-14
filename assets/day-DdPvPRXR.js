@@ -1,0 +1,1 @@
+function e(e){let t=new Date(e);return t.getHours()<4&&t.setDate(t.getDate()-1),t.setHours(4,0,0,0),t.getTime()}function t(t){let n=new Date(e(t)),r=e=>String(e).padStart(2,`0`);return`${n.getFullYear()}-${r(n.getMonth()+1)}-${r(n.getDate())}`}export{e as n,t};

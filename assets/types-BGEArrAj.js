@@ -1,0 +1,1 @@
+var e=[`N5`,`N4`,`N3`,`N2`,`N1`],t=[`it`,`electronics`,`office`],n=[`n5`,`n4`,`n3`,`n2`,`n1`,`compounds`,`onomatopoeia`,`adverbs`];export{t as n,n as r,e as t};
